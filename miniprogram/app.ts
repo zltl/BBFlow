@@ -1,56 +1,133 @@
 // app.ts
-import { request, ensureLogin } from './utils/request';
 import { API_ENDPOINTS } from './config';
+import { getOfflineQueueCount, syncOfflineQueue } from './utils/offline';
+import { hasPrivacyConsent, initWeChatPrivacyListener } from './utils/privacy';
+import { ensureLogin, request } from './utils/request';
+import { applyServerUIMode, fetchAndSyncProfiles } from './utils/theme';
+
+let careCodeTimer: number | null = null;
+
+function captureCareCode(options?: WechatMiniprogram.App.LaunchShowOption): void {
+  const rawCode = options?.query?.careCode;
+  const careCode = typeof rawCode === 'string' ? rawCode.trim() : '';
+  if (!careCode) return;
+
+  wx.setStorageSync('pending_care_code', careCode);
+  const launchPath = options?.path || '';
+  if (launchPath && launchPath !== 'pages/family/index') {
+    if (careCodeTimer !== null) {
+      clearTimeout(careCodeTimer);
+    }
+    careCodeTimer = setTimeout(() => {
+      careCodeTimer = null;
+      if (wx.getStorageSync('pending_care_code') !== careCode) {
+        return;
+      }
+      const pages = getCurrentPages();
+      const topRoute = pages.length > 0 ? pages[pages.length - 1].route : '';
+      wx.removeStorageSync('pending_care_code');
+      if (topRoute === 'pages/family/index') {
+        return;
+      }
+      wx.navigateTo({
+        url: `/pages/family/index?careCode=${encodeURIComponent(careCode)}`,
+      });
+    }, 300) as unknown as number;
+  }
+}
+
+function trySyncOfflineRecords(): void {
+  if (getOfflineQueueCount() <= 0) return;
+  syncOfflineQueue()
+    .then(({ synced }) => {
+      if (synced > 0) {
+        wx.showToast({
+          title: `已自动上传 ${synced} 条离线记录`,
+          icon: 'success',
+        });
+      }
+    })
+    .catch(() => {});
+}
 
 App<IAppOption>({
   globalData: {
     networkOffline: false,
   },
-  onLaunch(options) {
-    const logs = wx.getStorageSync('logs') || [];
-    logs.unshift(Date.now());
-    wx.setStorageSync('logs', logs);
 
-    if (options && options.query) {
-      if (options.query.activate) {
-        wx.setStorageSync('pending_activate', options.query.activate);
+  onLaunch(options?: WechatMiniprogram.App.LaunchShowOption) {
+    initWeChatPrivacyListener();
+    captureCareCode(options);
+
+    wx.onNetworkStatusChange((res) => {
+      if (!res.isConnected) {
+        this.globalData.networkOffline = true;
+        if (hasPrivacyConsent()) {
+          wx.setStorageSync('network_offline', true);
+        }
+        return;
       }
-      if (options.query.invite) {
-        wx.setStorageSync('pending_invite', options.query.invite);
+
+      this.globalData.networkOffline = false;
+      wx.removeStorageSync('network_offline');
+
+      if (!hasPrivacyConsent()) {
+        return;
       }
+
+      if (!wx.getStorageSync('token')) {
+        ensureLogin().then((token) => {
+          if (token) trySyncOfflineRecords();
+        });
+      } else {
+        trySyncOfflineRecords();
+      }
+    });
+
+    if (hasPrivacyConsent()) {
+      const logs = wx.getStorageSync('logs') || [];
+      logs.unshift(Date.now());
+      wx.setStorageSync('logs', logs.slice(0, 50));
+      this.doLogin();
     }
-
-    this.doLogin();
   },
 
-  onShow(options) {
-    if (options && options.query) {
-      if (options.query.activate) {
-        wx.setStorageSync('pending_activate', options.query.activate);
-      }
-      if (options.query.invite) {
-        wx.setStorageSync('pending_invite', options.query.invite);
-      }
-      if (wx.getStorageSync('token')) {
-        this.processPendingActions();
-      }
-    }
+  onShow(options?: WechatMiniprogram.App.LaunchShowOption) {
+    captureCareCode(options);
   },
 
   doLogin() {
+    if (!hasPrivacyConsent()) {
+      return;
+    }
     ensureLogin()
       .then((token) => {
         if (token) {
           this.globalData.networkOffline = false;
           wx.removeStorageSync('network_offline');
-          this.processPendingActions();
+
+          trySyncOfflineRecords();
+
+          request<{ ui_mode?: string }>({
+            url: API_ENDPOINTS.USER_INFO,
+            method: 'GET',
+            showError: false,
+          })
+            .then((info) => {
+              if (info?.ui_mode) {
+                applyServerUIMode(info.ui_mode);
+              }
+            })
+            .catch(() => {});
+
+          fetchAndSyncProfiles().catch(() => {});
           return;
         }
+
         this.globalData.networkOffline = true;
         wx.setStorageSync('network_offline', true);
-        // Do not invent a fake openid — pages should show offline guidance
         wx.showToast({
-          title: '网络不可用，请稍后重试',
+          title: '网络不可用，记录将暂存手机',
           icon: 'none',
           duration: 2500,
         });
@@ -59,55 +136,5 @@ App<IAppOption>({
         this.globalData.networkOffline = true;
         wx.setStorageSync('network_offline', true);
       });
-  },
-
-  processPendingActions() {
-    const activateCode = wx.getStorageSync('pending_activate');
-    if (activateCode) {
-      wx.removeStorageSync('pending_activate');
-      request({
-        url: API_ENDPOINTS.AUTHORIZE,
-        method: 'POST',
-        data: { code: activateCode },
-      })
-        .then((res: any) => {
-          wx.showModal({
-            title: '激活成功',
-            content: `已成功激活付费账户，到期时间：${new Date(res.paid_until).toLocaleDateString()}`,
-            showCancel: false,
-          });
-        })
-        .catch((err: any) => {
-          wx.showToast({
-            title: err?.data?.error || err?.message || '激活失败',
-            icon: 'none',
-            duration: 3000,
-          });
-        });
-    }
-
-    const inviteCode = wx.getStorageSync('pending_invite');
-    if (inviteCode) {
-      wx.removeStorageSync('pending_invite');
-      request({
-        url: API_ENDPOINTS.INVITE_USE,
-        method: 'POST',
-        data: { code: inviteCode },
-      })
-        .then((res: any) => {
-          wx.showModal({
-            title: '邀请绑定成功',
-            content: res.message || '已绑定邀请人，享受付费用户权益',
-            showCancel: false,
-          });
-        })
-        .catch((err: any) => {
-          wx.showToast({
-            title: err?.data?.error || err?.message || '邀请绑定失败',
-            icon: 'none',
-            duration: 3000,
-          });
-        });
-    }
   },
 });

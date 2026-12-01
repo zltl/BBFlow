@@ -1,9 +1,10 @@
 page {
-  background: #f6f8fb;
+  background: #f4f6f9;
 }
 
 .page {
   padding: 24rpx;
+  padding-bottom: 60rpx;
 }
 
 .hero-card,
@@ -16,40 +17,76 @@ page {
 }
 
 .hero-card {
-  padding: 32rpx;
+  padding: 28rpx;
   display: flex;
   justify-content: space-between;
-  gap: 24rpx;
-  align-items: center;
+  gap: 20rpx;
+  align-items: flex-start;
+}
+
+.hero-main {
+  flex: 1;
 }
 
 .hero-title {
-  font-size: 36rpx;
+  font-size: 34rpx;
   font-weight: 700;
-  color: #1f2937;
+  color: #111827;
 }
 
 .hero-subtitle {
-  margin-top: 12rpx;
+  margin-top: 10rpx;
   font-size: 24rpx;
-  line-height: 1.6;
+  line-height: 1.5;
   color: #64748b;
+}
+
+.scope-row {
+  margin-top: 14rpx;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14rpx;
+}
+
+.scope-label {
+  font-size: 23rpx;
+  color: #334155;
+  font-weight: 600;
+}
+
+.scope-toggle {
+  font-size: 23rpx;
+  color: #1677ff;
+  background: #e6f4ff;
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
 }
 
 .primary-btn {
   background: #1677ff;
-  color: #fff;
+  color: #ffffff;
+  margin: 0;
+  flex-shrink: 0;
+  border-radius: 999rpx;
+}
+
+.primary-btn::after,
+.ghost-btn::after,
+.edit-btn::after,
+.danger-btn::after {
+  border: none;
 }
 
 .stats-grid {
-  margin-top: 24rpx;
+  margin-top: 20rpx;
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 16rpx;
 }
 
 .stat-card {
-  padding: 28rpx;
+  padding: 24rpx;
 }
 
 .stat-value {
@@ -60,7 +97,7 @@ page {
 }
 
 .stat-label {
-  margin-top: 10rpx;
+  margin-top: 8rpx;
   display: block;
   font-size: 24rpx;
   color: #64748b;
@@ -95,33 +132,67 @@ page {
 }
 
 .token-card {
-  padding: 28rpx;
+  padding: 26rpx;
 }
 
 .token-head {
   display: flex;
   justify-content: space-between;
-  gap: 20rpx;
+  gap: 16rpx;
 }
 
-.token-code {
-  font-size: 28rpx;
+.token-head-left {
+  flex: 1;
+  min-width: 0;
+}
+
+.token-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10rpx;
+}
+
+.profile-chip {
+  font-size: 22rpx;
+  color: #1677ff;
+  background: #e6f4ff;
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
   font-weight: 600;
+}
+
+.token-remark {
+  font-size: 28rpx;
+  font-weight: 700;
   color: #111827;
+}
+
+.token-remark.empty-remark {
+  color: #64748b;
+  font-weight: 600;
+}
+
+.token-code-sub {
+  margin-top: 8rpx;
+  font-size: 21rpx;
+  color: #94a3b8;
   word-break: break-all;
 }
 
 .token-meta {
   margin-top: 10rpx;
-  font-size: 22rpx;
+  font-size: 23rpx;
   color: #64748b;
 }
 
 .status {
   align-self: flex-start;
-  padding: 8rpx 18rpx;
+  padding: 6rpx 16rpx;
   border-radius: 999rpx;
   font-size: 22rpx;
+  font-weight: 600;
+  flex-shrink: 0;
 }
 
 .status.active {
@@ -140,16 +211,16 @@ page {
 }
 
 .detail-grid {
-  margin-top: 24rpx;
+  margin-top: 20rpx;
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 16rpx;
+  gap: 14rpx;
 }
 
 .detail-item {
   background: #f8fafc;
-  border-radius: 18rpx;
-  padding: 18rpx 20rpx;
+  border-radius: 16rpx;
+  padding: 16rpx 18rpx;
 }
 
 .detail-label {
@@ -160,22 +231,25 @@ page {
 
 .detail-value {
   display: block;
-  margin-top: 8rpx;
-  font-size: 26rpx;
+  margin-top: 6rpx;
+  font-size: 24rpx;
   color: #0f172a;
   font-weight: 600;
 }
 
 .actions {
-  margin-top: 24rpx;
+  margin-top: 20rpx;
   display: flex;
-  gap: 16rpx;
+  gap: 12rpx;
 }
 
 .ghost-btn,
+.edit-btn,
 .danger-btn {
   flex: 1;
   margin: 0;
+  padding: 0 10rpx;
+  border-radius: 999rpx;
 }
 
 .ghost-btn {
@@ -183,7 +257,44 @@ page {
   color: #1668dc;
 }
 
+.edit-btn {
+  background: #f0fdf4;
+  color: #15803d;
+}
+
 .danger-btn {
   background: #fff1f0;
   color: #cf1322;
+}
+
+/* Elder Mode */
+.elder-mode .hero-title {
+  font-size: 42rpx;
+}
+
+.elder-mode .hero-subtitle,
+.elder-mode .scope-label,
+.elder-mode .scope-toggle,
+.elder-mode .stat-label,
+.elder-mode .empty-desc,
+.elder-mode .token-remark,
+.elder-mode .token-code-sub,
+.elder-mode .token-meta,
+.elder-mode .detail-label,
+.elder-mode .detail-value,
+.elder-mode .profile-chip,
+.elder-mode .status {
+  font-size: 30rpx;
+}
+
+.elder-mode .stat-value {
+  font-size: 48rpx;
+}
+
+.elder-mode .ghost-btn,
+.elder-mode .edit-btn,
+.elder-mode .danger-btn,
+.elder-mode .primary-btn {
+  font-size: 30rpx;
+  line-height: 76rpx;
 }

@@ -294,7 +294,7 @@ func AdminSearchUsers(c *gin.Context) {
 	}
 
 	rows, err := db.Pool.Query(context.Background(),
-		`SELECT openid, nickname, COALESCE(is_admin, false), paid_until, created_at
+		`SELECT openid, nickname, COALESCE(is_admin, false), created_at
 		 FROM users WHERE openid ILIKE $1 OR nickname ILIKE $1
 		 ORDER BY created_at DESC LIMIT 50`,
 		"%"+query+"%")
@@ -305,17 +305,16 @@ func AdminSearchUsers(c *gin.Context) {
 	defer rows.Close()
 
 	type userResult struct {
-		OpenID    string     `json:"openid"`
-		Nickname  *string    `json:"nickname"`
-		IsAdmin   bool       `json:"is_admin"`
-		PaidUntil *time.Time `json:"paid_until"`
-		CreatedAt time.Time  `json:"created_at"`
+		OpenID    string    `json:"openid"`
+		Nickname  *string   `json:"nickname"`
+		IsAdmin   bool      `json:"is_admin"`
+		CreatedAt time.Time `json:"created_at"`
 	}
 
 	var users []userResult
 	for rows.Next() {
 		var u userResult
-		rows.Scan(&u.OpenID, &u.Nickname, &u.IsAdmin, &u.PaidUntil, &u.CreatedAt)
+		rows.Scan(&u.OpenID, &u.Nickname, &u.IsAdmin, &u.CreatedAt)
 		users = append(users, u)
 	}
 
@@ -326,9 +325,8 @@ func AdminSearchUsers(c *gin.Context) {
 func AdminGetAnalytics(c *gin.Context) {
 	ctx := context.Background()
 
-	var totalUsers, paidUsers, totalRecords, totalOCR int
+	var totalUsers, totalRecords, totalOCR int
 	db.Pool.QueryRow(ctx, `SELECT COUNT(*) FROM users`).Scan(&totalUsers)
-	db.Pool.QueryRow(ctx, `SELECT COUNT(*) FROM users WHERE paid_until > NOW()`).Scan(&paidUsers)
 	db.Pool.QueryRow(ctx, `SELECT COUNT(*) FROM bp_records`).Scan(&totalRecords)
 	db.Pool.QueryRow(ctx, `SELECT COUNT(*) FROM ocr_logs`).Scan(&totalOCR)
 
@@ -343,7 +341,6 @@ func AdminGetAnalytics(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{
 		"total_users":    totalUsers,
-		"paid_users":     paidUsers,
 		"total_records":  totalRecords,
 		"total_ocr":      totalOCR,
 		"recent_signups": recentSignups,

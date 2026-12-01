@@ -1,10 +1,19 @@
-<view class="page">
+<view class="page {{elderMode ? 'elder-mode' : ''}}">
+  <view class="privacy-banner" wx:if="{{!privacyConsented}}">
+    <text class="privacy-banner-text">当前为仅浏览模式，同意《用户服务协议》和《隐私政策》后可查看与管理分享链接。</text>
+    <button size="mini" class="privacy-banner-btn" bindtap="onRequestConsent">去同意</button>
+  </view>
+
   <view class="hero-card">
-    <view>
-      <view class="hero-title">分享管理</view>
-      <view class="hero-subtitle">查看已创建的链接、访问次数和最后访问时间，支持随时撤销。</view>
+    <view class="hero-main">
+      <view class="hero-title">管理分享链接</view>
+      <view class="hero-subtitle">查看已发出的分享链接、备注、导入人数和访问次数，支持随时修改备注或取消分享。</view>
+      <view class="scope-row" wx:if="{{activeProfileId > 0}}">
+        <text class="scope-label">范围：{{filterByProfile ? ('当前档案「' + activeProfileName + '」') : '全部档案'}}</text>
+        <text class="scope-toggle" bindtap="toggleScope">{{filterByProfile ? '查看全部' : '仅看当前档案'}}</text>
+      </view>
     </view>
-    <button class="primary-btn" size="mini" bindtap="goCreateLink">新建分享链接</button>
+    <button class="primary-btn" size="mini" bindtap="goCreateLink">新建链接</button>
   </view>
 
   <view class="stats-grid">
@@ -18,7 +27,7 @@
     </view>
     <view class="stat-card">
       <text class="stat-value">{{revokedCount}}</text>
-      <text class="stat-label">已撤销</text>
+      <text class="stat-label">已取消</text>
     </view>
     <view class="stat-card">
       <text class="stat-value">{{totalAccessCount}}</text>
@@ -28,15 +37,19 @@
 
   <view class="empty-card" wx:if="{{!isLoading && tokens.length === 0}}">
     <text class="empty-title">还没有分享链接</text>
-    <text class="empty-desc">先创建一个链接，再回来查看访问统计和撤销状态。</text>
+    <text class="empty-desc">先创建一个长期分享链接，再回来管理备注、查看访问统计或随时取消。</text>
   </view>
 
   <view class="token-list" wx:if="{{tokens.length > 0}}">
     <view class="token-card" wx:for="{{tokens}}" wx:key="token">
       <view class="token-head">
-        <view>
-          <view class="token-code">{{item.token}}</view>
-          <view class="token-meta">{{item.time_range === 'all' ? '全部历史' : ('最近' + item.time_range + '天')}} · {{item.share_future_data ? '包含后续新数据' : '仅当前快照'}}</view>
+        <view class="token-head-left">
+          <view class="token-title-row">
+            <text class="profile-chip" wx:if="{{item.profile_name}}">{{item.profile_name}}</text>
+            <text class="token-remark {{item.remark ? '' : 'empty-remark'}}">{{item.remark || '未填写备注'}}</text>
+          </view>
+          <view class="token-code-sub">编号：{{item.token}}</view>
+          <view class="token-meta">{{item.time_range === 'all' ? '全部历史' : ('最近' + item.time_range + '天')}} · {{item.share_future_data ? '实时同步新数据' : '仅当前快照'}}{{item.imported_count > 0 ? (' · 已导入 ' + item.imported_count + ' 位家人') : ''}}</view>
         </view>
         <view class="status {{item.statusTone}}">{{item.statusLabel}}</view>
       </view>
@@ -47,8 +60,8 @@
           <text class="detail-value">{{item.createdAtText}}</text>
         </view>
         <view class="detail-item">
-          <text class="detail-label">过期时间</text>
-          <text class="detail-value">{{item.expiresAtText}}</text>
+          <text class="detail-label">有效期</text>
+          <text class="detail-value">{{item.validityText}}</text>
         </view>
         <view class="detail-item">
           <text class="detail-label">访问次数</text>
@@ -61,9 +74,12 @@
       </view>
 
       <view class="actions">
-        <button size="mini" class="ghost-btn" bindtap="copyLink" data-token="{{item.token}}">复制 H5 链接</button>
-        <button size="mini" class="danger-btn" bindtap="revokeToken" data-token="{{item.token}}" disabled="{{item.is_revoked}}">{{item.is_revoked ? '已撤销' : '撤销链接'}}</button>
+        <button size="mini" class="ghost-btn" bindtap="copyLink" data-token="{{item.token}}" disabled="{{item.is_revoked}}">复制链接</button>
+        <button size="mini" class="edit-btn" bindtap="editRemark" data-token="{{item.token}}" data-remark="{{item.remark}}">{{item.remark ? '改备注' : '写备注'}}</button>
+        <button size="mini" class="danger-btn" bindtap="revokeToken" data-token="{{item.token}}" disabled="{{item.is_revoked}}">{{item.is_revoked ? '已取消' : '取消分享'}}</button>
       </view>
     </view>
   </view>
+
+  <privacy-consent-modal bind:agreed="onPrivacyAgreed" />
 </view>

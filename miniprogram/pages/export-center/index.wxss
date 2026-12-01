@@ -1,20 +1,21 @@
 page {
-  background: #f6f8fb;
+  background: #f4f6f9;
 }
 
 .page {
   padding: 24rpx;
+  padding-bottom: 60rpx;
 }
 
 .hero-card,
 .card {
-  background: #fff;
+  background: #ffffff;
   border-radius: 24rpx;
   box-shadow: 0 6rpx 20rpx rgba(15, 23, 42, 0.06);
 }
 
 .hero-card {
-  padding: 32rpx;
+  padding: 28rpx;
 }
 
 .hero-title {
@@ -31,27 +32,65 @@ page {
   color: #64748b;
 }
 
+.profile-strip {
+  margin-top: 20rpx;
+  background: #e6f4ff;
+  border: 2rpx solid #bae0ff;
+  border-radius: 18rpx;
+  padding: 20rpx 24rpx;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.profile-label {
+  font-size: 26rpx;
+  color: #475569;
+}
+
+.profile-name {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #1677ff;
+}
+
+.profile-switch {
+  font-size: 24rpx;
+  color: #1677ff;
+  font-weight: 600;
+}
+
 .card {
-  margin-top: 24rpx;
-  padding: 32rpx;
+  margin-top: 20rpx;
+  padding: 28rpx;
 }
 
 .section-title {
   font-size: 30rpx;
-  font-weight: 600;
+  font-weight: 700;
   color: #111827;
 }
 
 .primary-btn,
 .ghost-btn,
 .danger-btn {
-  margin-top: 24rpx;
+  margin-top: 22rpx;
   border-radius: 999rpx;
+  height: 86rpx;
+  line-height: 1.2;
+  font-size: 30rpx;
+  font-weight: 600;
+}
+
+.primary-btn::after,
+.ghost-btn::after,
+.danger-btn::after {
+  border: none;
 }
 
 .primary-btn {
   background: #1677ff;
-  color: #fff;
+  color: #ffffff;
 }
 
 .ghost-btn {
@@ -60,7 +99,7 @@ page {
 }
 
 .warning-card {
-  border: 2rpx solid rgba(255, 77, 79, 0.12);
+  border: 2rpx solid rgba(207, 19, 34, 0.14);
 }
 
 .danger-text {
@@ -70,4 +109,29 @@ page {
 .danger-btn {
   background: #fff1f0;
   color: #cf1322;
+}
+
+/* Elder Mode */
+.elder-mode .hero-title {
+  font-size: 44rpx;
+}
+
+.elder-mode .section-title {
+  font-size: 38rpx;
+}
+
+.elder-mode .hero-subtitle,
+.elder-mode .section-desc,
+.elder-mode .profile-label,
+.elder-mode .profile-name,
+.elder-mode .profile-switch {
+  font-size: 32rpx;
+}
+
+.elder-mode .primary-btn,
+.elder-mode .ghost-btn,
+.elder-mode .danger-btn {
+  height: 98rpx;
+  line-height: 1.2;
+  font-size: 36rpx;
 }

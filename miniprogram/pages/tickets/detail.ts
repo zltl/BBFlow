@@ -1,5 +1,6 @@
 import { API_ENDPOINTS } from '../../config';
-import { request } from '../../utils/request';
+import { hasPrivacyConsent, requestPrivacyConsent } from '../../utils/privacy';
+import { ensureLogin, request } from '../../utils/request';
 
 interface TicketMessage {
   id: number;
@@ -28,12 +29,22 @@ Page({
   },
 
   onShow() {
+    if (this.data.ticketId && hasPrivacyConsent()) {
+      this.loadMessages();
+    }
+  },
+
+  async onPrivacyAgreed() {
     if (this.data.ticketId) {
+      if (!wx.getStorageSync('token')) {
+        await ensureLogin();
+      }
       this.loadMessages();
     }
   },
 
   async loadMessages() {
+    if (!hasPrivacyConsent()) return;
     this.setData({ isLoading: true });
     try {
       const res = await request<{ data: TicketMessage[] }>({
@@ -63,6 +74,13 @@ Page({
     if (!content) {
       wx.showToast({ title: '请输入回复内容', icon: 'none' });
       return;
+    }
+    if (!hasPrivacyConsent()) {
+      const agreed = await requestPrivacyConsent('回复帮助工单');
+      if (!agreed) return;
+    }
+    if (!wx.getStorageSync('token')) {
+      await ensureLogin();
     }
 
     try {

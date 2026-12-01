@@ -1,33 +1,60 @@
 page {
-  background: #f6f8fb;
+  background: #f5f7fa;
 }
 
 .page {
-  padding: 24rpx;
+  padding: 24rpx 24rpx 100rpx;
 }
 
 .hero-card,
 .stat-card,
 .form-card,
 .empty-card,
-.med-card {
-  background: #fff;
+.med-card,
+.reminder-card {
+  background: #ffffff;
   border-radius: 24rpx;
   box-shadow: 0 6rpx 20rpx rgba(15, 23, 42, 0.06);
 }
 
 .hero-card {
-  padding: 32rpx;
+  padding: 28rpx;
   display: flex;
   justify-content: space-between;
-  gap: 24rpx;
+  gap: 20rpx;
   align-items: center;
+  margin-bottom: 20rpx;
+}
+
+.hero-left {
+  flex: 1;
 }
 
 .hero-title {
-  font-size: 36rpx;
+  font-size: 34rpx;
   font-weight: 700;
   color: #111827;
+}
+
+.hero-subtitle {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+.hero-add-btn {
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.viewer-banner {
+  margin-bottom: 20rpx;
+  padding: 18rpx 22rpx;
+  border-radius: 16rpx;
+  background: #f3e8ff;
+  color: #6b21a8;
+  font-size: 26rpx;
 }
 
 .status-banner {
@@ -39,7 +66,7 @@ page {
 
 .status-banner.loading {
   background: #f0f7ff;
-  color: #1890ff;
+  color: #1677ff;
 }
 
 .status-banner.error {
@@ -47,49 +74,291 @@ page {
   color: #cf1322;
 }
 
+/* Reminder & Quota Card */
 .reminder-card {
   margin-bottom: 20rpx;
   padding: 28rpx;
-  background: #fff;
-  border-radius: 24rpx;
-  box-shadow: 0 6rpx 20rpx rgba(15, 23, 42, 0.06);
+}
+
+.quota-highlight-box {
+  margin-top: 18rpx;
+  padding: 22rpx;
+  border-radius: 18rpx;
+  background: #f0fdf4;
+  border: 2rpx solid #bbf7d0;
+}
+
+.quota-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8rpx;
+}
+
+.quota-label {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #166534;
+}
+
+.quota-num {
+  font-size: 40rpx;
+  font-weight: 800;
+}
+
+.quota-num.has-quota {
+  color: #15803d;
+}
+
+.quota-num.no-quota {
+  color: #d46b08;
+}
+
+.quota-explain {
+  margin-top: 10rpx;
+  font-size: 24rpx;
+  color: #3f6212;
+  line-height: 1.55;
+}
+
+.grant-quota-btn {
+  margin-top: 18rpx;
+  width: 100%;
+  background: #07c160;
+  color: #ffffff;
+  border-radius: 999rpx;
+  font-size: 30rpx;
+  font-weight: 700;
 }
 
 .reminder-row-line {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 16rpx;
+  margin-top: 20rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid #f1f5f9;
+}
+
+.reminder-label {
   font-size: 28rpx;
+  color: #111827;
+  font-weight: 500;
+}
+
+/* Stats */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16rpx;
+  margin-bottom: 20rpx;
+}
+
+.stat-card {
+  padding: 24rpx;
+}
+
+.stat-value {
+  display: block;
+  font-size: 40rpx;
+  font-weight: 700;
   color: #111827;
 }
 
-.hero-subtitle,
+.stat-label {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: #64748b;
+}
+
+/* Form */
+.form-card,
+.empty-card {
+  margin-bottom: 24rpx;
+  padding: 28rpx;
+}
+
+.section-title,
+.med-name,
+.empty-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #111827;
+}
+
+.med-brand {
+  font-weight: 500;
+  color: #475569;
+  font-size: 28rpx;
+}
+
 .empty-desc,
 .med-meta,
 .reminder-row,
 .adherence-meta {
-  margin-top: 12rpx;
+  display: block;
+  margin-top: 10rpx;
   font-size: 24rpx;
   color: #64748b;
-  line-height: 1.6;
+  line-height: 1.55;
 }
 
+.field-block {
+  margin-top: 22rpx;
+}
+
+.field-label {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.field-hint {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: #64748b;
+}
+
+.input,
+.picker {
+  margin-top: 14rpx;
+  background: #f8fafc;
+  border: 2rpx solid #e2e8f0;
+  border-radius: 16rpx;
+  padding: 20rpx 22rpx;
+  font-size: 28rpx;
+  color: #0f172a;
+}
+
+.group-list {
+  margin-top: 14rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+}
+
+.group-card {
+  padding: 18rpx;
+  border-radius: 16rpx;
+  background: #f8fafc;
+}
+
+.group-title {
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #475569;
+}
+
+.option-list {
+  margin-top: 12rpx;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.option-chip {
+  padding: 12rpx 20rpx;
+  border-radius: 999rpx;
+  background: #eef4ff;
+  color: #1d4ed8;
+  font-size: 24rpx;
+  border: 2rpx solid transparent;
+}
+
+.option-chip.selected {
+  background: #1677ff;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* Multi-slot Editor */
+.slot-presets {
+  margin-top: 12rpx;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.preset-chip {
+  padding: 10rpx 18rpx;
+  border-radius: 999rpx;
+  background: #f0fdf4;
+  color: #15803d;
+  border: 2rpx solid #bbf7d0;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.slot-editor-list {
+  margin-top: 14rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.slot-editor-row {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+}
+
+.slot-picker-flex {
+  flex: 1;
+}
+
+.slot-time-box {
+  padding: 18rpx 22rpx;
+  border-radius: 14rpx;
+  background: #f8fafc;
+  border: 2rpx solid #e2e8f0;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #111827;
+}
+
+.slot-remove-btn {
+  padding: 12rpx 18rpx;
+  border-radius: 12rpx;
+  background: #fff1f0;
+  color: #cf1322;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.add-slot-btn {
+  margin-top: 14rpx;
+}
+
+.form-actions {
+  margin-top: 28rpx;
+  display: flex;
+  gap: 16rpx;
+}
+
+.form-actions button.form-action-btn {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+}
+
+/* Buttons */
 .primary-btn,
 .ghost-btn,
 .success-btn,
 .danger-btn {
   border-radius: 999rpx;
+  font-weight: 600;
 }
 
 .primary-btn {
   background: #1677ff;
-  color: #fff;
+  color: #ffffff;
 }
 
 .success-btn {
-  background: #f6ffed;
-  color: #389e0d;
+  background: #07c160;
+  color: #ffffff;
 }
 
 .ghost-btn {
@@ -102,141 +371,15 @@ page {
   color: #cf1322;
 }
 
-.stats-grid {
-  margin-top: 24rpx;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16rpx;
-}
-
-.stat-card {
-  padding: 28rpx;
-}
-
-.stat-value {
-  display: block;
-  font-size: 40rpx;
-  font-weight: 700;
-  color: #111827;
-}
-
-.stat-label {
-  display: block;
-  margin-top: 10rpx;
-  font-size: 24rpx;
-  color: #64748b;
-}
-
-.form-card,
-.empty-card {
-  margin-top: 24rpx;
-  padding: 32rpx;
-}
-
-.section-title,
-.med-name,
-.empty-title {
-  font-size: 30rpx;
-  font-weight: 600;
-  color: #111827;
-}
-
-.input,
-.picker {
-  margin-top: 20rpx;
-  background: #f8fafc;
-  border-radius: 18rpx;
-  padding: 22rpx 24rpx;
-  font-size: 28rpx;
-  color: #0f172a;
-}
-
-.field-block {
-  margin-top: 24rpx;
-}
-
-.field-label {
-  font-size: 26rpx;
-  font-weight: 600;
-  color: #334155;
-}
-
-.field-hint {
-  margin-top: 12rpx;
-  font-size: 24rpx;
-  line-height: 1.6;
-  color: #64748b;
-}
-
-.group-list {
-  margin-top: 18rpx;
-  display: flex;
-  flex-direction: column;
-  gap: 16rpx;
-}
-
-.group-card {
-  padding: 20rpx;
-  border-radius: 18rpx;
-  background: #f8fafc;
-}
-
-.group-title {
-  font-size: 24rpx;
-  font-weight: 600;
-  color: #475569;
-}
-
-.option-list {
-  margin-top: 14rpx;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14rpx;
-}
-
-.option-list.compact {
-  margin-top: 16rpx;
-}
-
-.option-chip {
-  padding: 12rpx 22rpx;
-  border-radius: 999rpx;
-  background: #eef4ff;
-  color: #1d4ed8;
-  font-size: 24rpx;
-  line-height: 1.4;
-  border: 2rpx solid transparent;
-}
-
-.option-chip.selected {
-  background: #dbeafe;
-  color: #1e3a8a;
-  border-color: #93c5fd;
-  font-weight: 600;
-}
-
-.form-actions,
-.actions {
-  margin-top: 24rpx;
-  display: flex;
-  gap: 16rpx;
-  flex-wrap: wrap;
-}
-
-.form-actions button,
-.actions button {
-  margin: 0;
-}
-
+/* Medication Cards */
 .med-list {
-  margin-top: 24rpx;
   display: flex;
   flex-direction: column;
-  gap: 16rpx;
+  gap: 20rpx;
 }
 
 .med-card {
-  padding: 28rpx;
+  padding: 26rpx;
 }
 
 .med-head {
@@ -245,32 +388,163 @@ page {
   gap: 16rpx;
 }
 
+.med-head-left {
+  flex: 1;
+}
+
 .status {
   align-self: flex-start;
-  padding: 8rpx 18rpx;
+  padding: 6rpx 16rpx;
   border-radius: 999rpx;
   font-size: 22rpx;
+  font-weight: 600;
 }
 
 .status.active {
-  background: rgba(82, 196, 26, 0.12);
-  color: #389e0d;
+  background: #f0fdf4;
+  color: #15803d;
 }
 
 .status.muted {
-  background: rgba(148, 163, 184, 0.14);
+  background: #f1f5f9;
   color: #64748b;
 }
 
 .adherence-card {
-  margin-top: 20rpx;
-  padding: 20rpx 24rpx;
-  border-radius: 18rpx;
+  margin-top: 16rpx;
+  padding: 18rpx 22rpx;
+  border-radius: 16rpx;
   background: #f8fafc;
 }
 
 .adherence-value {
-  font-size: 28rpx;
-  font-weight: 600;
+  display: block;
+  font-size: 26rpx;
+  font-weight: 700;
   color: #111827;
+}
+
+/* Today Slots inside Med Card */
+.today-slots-section {
+  margin-top: 18rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid #f1f5f9;
+}
+
+.today-slots-label {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 12rpx;
+}
+
+.today-slot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+  padding: 14rpx 16rpx;
+  margin-bottom: 10rpx;
+  background: #f8fafc;
+  border-radius: 14rpx;
+}
+
+.slot-time-tag {
+  padding: 6rpx 14rpx;
+  border-radius: 10rpx;
+  background: #e6f4ff;
+  color: #0958d9;
+  font-size: 26rpx;
+  font-weight: 700;
+}
+
+.slot-right {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.slot-right button {
+  margin: 0;
+}
+
+.taken-pill {
+  padding: 8rpx 16rpx;
+  border-radius: 999rpx;
+  background: #f0fdf4;
+  border: 2rpx solid #86efac;
+  color: #15803d;
+  font-size: 24rpx;
+  font-weight: 700;
+}
+
+.skipped-pill {
+  padding: 8rpx 16rpx;
+  border-radius: 999rpx;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 24rpx;
+}
+
+.slot-pending-text {
+  font-size: 24rpx;
+  color: #94a3b8;
+}
+
+.undo-link {
+  font-size: 24rpx;
+  color: #64748b;
+  padding: 6rpx 8rpx;
+}
+
+.actions {
+  margin-top: 18rpx;
+  display: flex;
+  gap: 14rpx;
+  flex-wrap: wrap;
+}
+
+.actions button {
+  margin: 0;
+}
+
+/* =========================================================
+   Elder Large-Font Mode Overrides for Medications Page
+   ========================================================= */
+.elder-mode .hero-card {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.elder-mode .quota-label,
+.elder-mode .reminder-label,
+.elder-mode .field-label,
+.elder-mode .adherence-value,
+.elder-mode .slot-time-tag,
+.elder-mode .slot-time-box {
+  font-size: 34rpx;
+}
+
+.elder-mode .quota-num {
+  font-size: 48rpx;
+}
+
+.elder-mode .quota-explain,
+.elder-mode .option-chip,
+.elder-mode .preset-chip,
+.elder-mode .med-meta,
+.elder-mode .reminder-row,
+.elder-mode .taken-pill,
+.elder-mode .undo-link {
+  font-size: 30rpx;
+}
+
+.elder-mode .med-name {
+  font-size: 38rpx;
+}
+
+.elder-mode .today-slot-row {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14rpx;
 }

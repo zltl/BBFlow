@@ -1,136 +1,164 @@
-<view class="container">
-  <!-- 我的ID -->
-  <view class="section">
-    <view class="title">我的ID</view>
-    <view class="id-row">
-      <text class="id-text" selectable="true">{{openid || '未登录'}}</text>
-      <button class="copy-btn" size="mini" bindtap="copyOpenid" wx:if="{{openid}}">复制</button>
-    </view>
+<view class="settings-page {{elderMode ? 'elder-mode' : ''}}">
+  <!-- 未同意协议时的仅浏览模式提示条 -->
+  <view class="privacy-banner" wx:if="{{!privacyConsented}}">
+    <text class="privacy-banner-text">您尚未同意《用户服务协议》和《隐私政策》，当前为仅浏览模式。</text>
+    <button size="mini" class="privacy-banner-btn" bindtap="onRequestConsent">去同意</button>
   </view>
 
-  <!-- 账户状态 -->
-  <view class="section status-section">
-    <view class="title">📊 账户状态</view>
-    <view class="status-row">
-      <text class="status-label">用户类型：</text>
-      <text class="status-value {{isPaid ? 'status-paid' : isSponsored ? 'status-sponsored' : 'status-free'}}">
-        {{isPaid ? '付费用户' : isSponsored ? '受邀用户' : '免费用户'}}
-      </text>
+  <!-- 顶部醒目：长辈大字模式开关 -->
+  <view class="section elder-toggle-card">
+    <view class="elder-toggle-left">
+      <view class="elder-toggle-title">👵 长辈大字模式</view>
+      <view class="elder-toggle-desc">开启后全局放大字体、加粗血压数字、加大按钮，长辈使用更轻松</view>
     </view>
-    <view class="status-row" wx:if="{{(isPaid || isSponsored) && paidUntil}}">
-      <text class="status-label">到期时间：</text>
-      <text class="status-value">{{paidUntil}}</text>
-    </view>
-    <view class="status-row">
-      <text class="status-label">今日记录：</text>
-      <text class="status-value">{{dataUsed}} / {{dataQuota}}（{{dataQuotaPeriod === 'daily' ? '每日' : '周期'}}）</text>
-    </view>
-    <view class="status-row">
-      <text class="status-label">OCR 识别：</text>
-      <text class="status-value">{{ocrUsed}} / {{ocrQuota}}（{{ocrQuotaPeriod === 'daily' ? '每日' : '每月'}}）</text>
-    </view>
-    <view class="quota-tip" wx:if="{{!isPaid && !isSponsored}}">免费用户每月 OCR {{ocrQuota}} 次。升级会员可提升至每日 60 次。</view>
-    <view class="status-row">
-      <text class="status-label">订单数：</text>
-      <text class="status-value">{{membershipOrderCount}}</text>
-    </view>
-    <view class="status-row">
-      <text class="status-label">订阅记录：</text>
-      <text class="status-value">{{subscriptionHistoryCount}}</text>
-    </view>
-    <button class="section-btn primary" bindtap="goToSubscription">打开会员中心</button>
-
+    <switch
+      class="elder-switch"
+      checked="{{elderMode}}"
+      bindchange="onElderModeChange"
+      color="#07c160"
+    />
   </view>
 
+  <!-- 常用功能入口网格 -->
   <view class="section quick-section">
-    <view class="title">🚀 常用入口</view>
+    <view class="title">🚀 家庭与工具</view>
     <view class="quick-grid">
+      <view class="quick-item highlight" bindtap="goToFamily">
+        <text class="quick-icon">👨‍👩‍👧</text>
+        <text class="quick-text">家庭成员与亲情守护</text>
+        <text class="quick-sub">当前：{{activeProfileName}}</text>
+      </view>
       <view class="quick-item" bindtap="goToMedications">
         <text class="quick-icon">💊</text>
-        <text class="quick-text">用药管理</text>
-      </view>
-      <view class="quick-item" bindtap="goToTickets">
-        <text class="quick-icon">🎫</text>
-        <text class="quick-text">工单中心</text>
+        <text class="quick-text">用药与提醒管理</text>
+        <text class="quick-sub">剩余提醒 {{subscribeQuota}} 次</text>
       </view>
       <view class="quick-item" bindtap="goToShareManage">
         <text class="quick-icon">🔗</text>
         <text class="quick-text">分享管理</text>
+        <text class="quick-sub">查看与撤销链接</text>
       </view>
       <view class="quick-item" bindtap="goToExportCenter">
         <text class="quick-icon">📦</text>
-        <text class="quick-text">数据导出</text>
+        <text class="quick-text">数据导出与备份</text>
+        <text class="quick-sub">JSON / CSV</text>
+      </view>
+      <view class="quick-item" bindtap="goToGuide">
+        <text class="quick-icon">📖</text>
+        <text class="quick-text">正确测血压指南</text>
+        <text class="quick-sub">标准测量姿势</text>
+      </view>
+      <view class="quick-item" bindtap="goToTickets">
+        <text class="quick-icon">🎫</text>
+        <text class="quick-text">帮助与工单</text>
+        <text class="quick-sub">查看处理进度</text>
       </view>
     </view>
   </view>
 
+  <!-- 公益说明与今日额度概览 -->
+  <view class="section status-section">
+    <view class="title">🌱 公益服务说明</view>
+    <view class="note">安压宝是一款免费公益血压健康管理工具，所有功能对全部用户免费开放，无会员收费或广告打扰。</view>
+    <view class="status-row">
+      <text class="status-label">今日记录：</text>
+      <text class="status-value">{{dataUsed}} / {{dataQuota}} 次</text>
+    </view>
+    <view class="status-row">
+      <text class="status-label">今日识别：</text>
+      <text class="status-value">{{ocrUsed}} / {{ocrQuota}} 次</text>
+    </view>
+  </view>
+
+  <!-- 提交建议与反馈（全员开放） -->
   <view class="section support-section">
-    <view class="title">🛟 支持与服务</view>
-    <view class="note">如需反馈 OCR 识别问题、支付/订阅问题、导出需求或其他建议，推荐直接使用工单中心持续跟进。</view>
-    <button class="section-btn" bindtap="goToTickets">前往工单中心</button>
-  </view>
-
-  <!-- 激活码输入（免费/受邀用户可见） -->
-  <view class="section" wx:if="{{!isPaid}}">
-    <view class="title">激活码</view>
-    <input placeholder="请输入激活码" bindinput="onActivationCodeInput" value="{{activationCode}}" />
-    <button bindtap="onSubmitActivationCode">提交激活码</button>
-  </view>
-
-  <!-- 我的邀请链接（仅付费用户可见） -->
-  <view class="section invite-section" wx:if="{{isPaid}}">
-    <view class="title">🔗 我的邀请链接</view>
-    <view class="invite-info">
-      <text>已创建 {{inviteUsed}} / {{inviteLimit}} 个</text>
-    </view>
-
-    <button type="primary" size="mini" bindtap="onCreateInviteLink" disabled="{{inviteUsed >= inviteLimit}}" class="create-invite-btn">
-      {{inviteUsed >= inviteLimit ? '已达上限' : '创建邀请链接'}}
-    </button>
-
-    <view class="invite-list" wx:if="{{inviteLinks.length > 0}}">
-      <view class="invite-item" wx:for="{{inviteLinks}}" wx:key="id">
-        <view class="invite-item-header">
-          <text class="invite-code">{{item.code}}</text>
-          <text class="invite-status {{item.used_by ? 'used' : 'unused'}}">
-            {{item.used_by ? '✅ 已使用' : '⏳ 未使用'}}
-          </text>
-        </view>
-        <view class="invite-item-detail" wx:if="{{item.used_at}}">
-          <text class="invite-detail-text">使用时间：{{item.used_at}}</text>
-        </view>
-        <view class="invite-item-actions">
-          <button size="mini" class="copy-btn" bindtap="copyInviteLink" data-code="{{item.code}}">复制链接</button>
-          <button size="mini" class="share-btn" open-type="share" bindtap="onShareInviteLink" data-code="{{item.code}}" wx:if="{{!item.used_by}}">分享</button>
-        </view>
+    <view class="title">📝 提交建议与反馈</view>
+    <view class="note">如遇拍照识别不准、操作不便或有改进建议，欢迎随时留言。</view>
+    <picker mode="selector" range="{{types}}" bindchange="onTypeChange">
+      <view class="picker-view">类型：{{selectedTypeDisplay}}（点击切换）</view>
+    </picker>
+    <textarea
+      class="feedback-textarea"
+      placeholder="请输入您的需求或使用问题"
+      bindinput="onContentInput"
+      value="{{content}}"
+    ></textarea>
+    <input
+      class="feedback-input"
+      placeholder="联系方式（可选，方便我们回复您）"
+      bindinput="onContactInput"
+      value="{{contact}}"
+    />
+    <view class="consent-check-row" bindtap="toggleFeedbackAgreed">
+      <view class="consent-checkbox {{feedbackAgreed ? 'checked' : ''}}">
+        <text wx:if="{{feedbackAgreed}}">✓</text>
+      </view>
+      <view class="consent-check-text">
+        我已阅读并同意
+        <text class="consent-inline-link" catchtap="openUserAgreement">《用户服务协议》</text>
+        和
+        <text class="consent-inline-link" catchtap="openPrivacyPolicy">《隐私政策》</text>
+        ，知悉反馈内容及选填联系方式仅用于问题核查与回复
       </view>
     </view>
-
-    <view class="invite-tip">邀请链接每个只能使用一次，被邀请的用户将享有与你相同的付费权益（但不能创建邀请链接）。</view>
+    <button class="section-btn primary" bindtap="onSubmitFeedback">提交反馈</button>
   </view>
 
-  <!-- 提交反馈（仅付费/受邀用户） -->
-  <view class="section" wx:if="{{isPaid || isSponsored}}">
-    <view class="title">提交功能需求 / 反馈</view>
-    <picker mode="selector" range="{{types}}" bindchange="onTypeChange">
-      <view class="picker-view">{{selectedTypeDisplay}}</view>
-    </picker>
-    <textarea placeholder="请输入您的需求或反馈" bindinput="onContentInput">{{content}}</textarea>
-    <input placeholder="联系方式（可选）" bindinput="onContactInput" value="{{contact}}" />
-    <button bindtap="onSubmitFeedback">提交</button>
+  <!-- 协议与隐私管理 -->
+  <view class="section legal-section">
+    <view class="title">📜 协议与隐私管理</view>
+    <view class="legal-list">
+      <view class="legal-row" bindtap="openUserAgreement">
+        <text class="legal-row-label">《用户服务协议》</text>
+        <text class="legal-row-arrow">›</text>
+      </view>
+      <view class="legal-row" bindtap="openPrivacyPolicy">
+        <text class="legal-row-label">《隐私政策》</text>
+        <text class="legal-row-arrow">›</text>
+      </view>
+      <view class="legal-row" bindtap="openWxPrivacyContract">
+        <text class="legal-row-label">《小程序用户隐私保护指引》</text>
+        <text class="legal-row-arrow">›</text>
+      </view>
+    </view>
+    <view class="privacy-status-row">
+      <text class="privacy-status-text">隐私授权状态：{{privacyConsented ? '已同意' : '未同意（仅浏览模式）'}}</text>
+      <button
+        wx:if="{{privacyConsented}}"
+        size="mini"
+        class="privacy-action-btn revoke"
+        bindtap="onRevokeConsent"
+      >撤回授权</button>
+      <button
+        wx:else
+        size="mini"
+        class="privacy-action-btn agree"
+        bindtap="onRequestConsent"
+      >阅读并同意</button>
+    </view>
+  </view>
+
+  <!-- 我的设备标识 -->
+  <view class="section support-section">
+    <view class="title">我的设备标识</view>
+    <view class="note">仅用于本小程序账号同步与客服问题排查，需同意隐私政策后获取。</view>
+    <view class="id-row">
+      <text class="id-text" selectable="true">{{privacyConsented ? (openid || '未登录') : '同意隐私政策后获取'}}</text>
+      <button class="copy-btn" size="mini" bindtap="copyOpenid" wx:if="{{privacyConsented && openid}}">复制</button>
+    </view>
   </view>
 
   <!-- 管理员区块 -->
   <view class="section admin-section" wx:if="{{isAdmin}}">
-    <view class="title">🔐 管理员 - 生成激活链接</view>
+    <view class="title">📊 管理员 · 运营概览</view>
     <view class="analytics-grid" wx:if="{{adminAnalytics}}">
       <view class="analytics-item">
         <text class="analytics-value">{{adminAnalytics.total_users}}</text>
         <text class="analytics-label">总用户</text>
       </view>
       <view class="analytics-item">
-        <text class="analytics-value">{{adminAnalytics.paid_users}}</text>
-        <text class="analytics-label">付费用户</text>
+        <text class="analytics-value">{{adminAnalytics.recent_signups}}</text>
+        <text class="analytics-label">7天新增</text>
       </view>
       <view class="analytics-item">
         <text class="analytics-value">{{adminAnalytics.active_users}}</text>
@@ -142,62 +170,21 @@
       </view>
     </view>
     <view class="admin-search">
-      <input placeholder="搜索 openid 或昵称" value="{{adminSearchQuery}}" bindinput="onAdminSearchInput" />
+      <input
+        class="feedback-input"
+        placeholder="搜索 openid 或昵称"
+        value="{{adminSearchQuery}}"
+        bindinput="onAdminSearchInput"
+      />
       <button class="section-btn" bindtap="onSearchUsers">搜索用户</button>
     </view>
     <view class="search-result" wx:if="{{adminSearchResults.length > 0}}">
       <view class="search-result-item" wx:for="{{adminSearchResults}}" wx:key="openid">
         <text class="result-title">{{item.nickname || '未设置昵称'}} {{item.is_admin ? '· 管理员' : ''}}</text>
         <text class="result-meta">{{item.openid}}</text>
-        <text class="result-meta">到期：{{item.paid_until || '未开通'}}</text>
-      </view>
-    </view>
-    <view class="form-row">
-      <text>有效天数</text>
-      <input type="number" value="{{adminDays}}" bindinput="onAdminDaysInput" />
-    </view>
-    <view class="form-row">
-      <text>邀请名额</text>
-      <input type="number" value="{{adminInviteLinks}}" bindinput="onAdminInviteLinksInput" />
-    </view>
-    <view class="form-row">
-      <text>生成数量</text>
-      <input type="number" value="{{adminCount}}" bindinput="onAdminCountInput" />
-    </view>
-    <button type="primary" bindtap="onGenerateActivationLinks">生成激活链接</button>
-    
-    <view class="generated-codes" wx:if="{{generatedCodes.length > 0}}">
-      <view class="title">刚生成的激活码（点击复制链接）</view>
-      <view class="code-item" wx:for="{{generatedCodes}}" wx:key="*this" bindtap="copyActivationLink" data-code="{{item}}">
-        {{item}}
-      </view>
-    </view>
-
-    <!-- 所有激活链接列表 -->
-    <view class="activation-list" wx:if="{{allActivationLinks.length > 0}}">
-      <view class="title" style="margin-top:15px;">📋 全部激活链接</view>
-      <view class="invite-item" wx:for="{{allActivationLinks}}" wx:key="id">
-        <view class="invite-item-header">
-          <text class="invite-code">{{item.code}}</text>
-          <text class="invite-status {{item.used_by ? 'used' : 'unused'}}">
-            {{item.used_by ? '✅ 已使用' : '⏳ 未使用'}}
-          </text>
-        </view>
-        <view class="invite-item-detail">
-          <text class="invite-detail-text">{{item.duration_days}}天 / {{item.max_invite_links}}个邀请名额</text>
-        </view>
-        <view class="invite-item-detail" wx:if="{{item.used_by}}">
-          <text class="invite-detail-text">使用者：{{item.used_by}}</text>
-        </view>
-        <view class="invite-item-detail" wx:if="{{item.used_at}}">
-          <text class="invite-detail-text">使用时间：{{item.used_at}}</text>
-        </view>
-        <view class="invite-item-actions" wx:if="{{!item.used_by}}">
-          <button size="mini" class="copy-btn" bindtap="copyActivationLink" data-code="{{item.code}}">复制链接</button>
-          <button size="mini" class="copy-btn" bindtap="copyCode" data-code="{{item.code}}">复制码</button>
-        </view>
       </view>
     </view>
   </view>
 
+  <privacy-consent-modal bind:agreed="onPrivacyAgreed" />
 </view>

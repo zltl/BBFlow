@@ -1,60 +1,93 @@
-<view class="container">
+<view class="container {{elderMode ? 'elder-mode' : ''}}">
+  <view class="privacy-banner" wx:if="{{!privacyConsented}}">
+    <text class="privacy-banner-text">当前为仅浏览模式，同意《用户服务协议》和《隐私政策》后可生成与管理分享链接。</text>
+    <button size="mini" class="privacy-banner-btn" bindtap="onRequestConsent">去同意</button>
+  </view>
+
   <view class="header">
-    <text class="title">创建分享链接</text>
-    <text class="subtitle">生成链接发送给好友或医生，对方可查看您的血压数据</text>
+    <text class="title">生成分享链接</text>
+    <text class="subtitle">生成长期有效的分享链接或微信卡片，发给家人导入后可实时查看（您可随时在分享管理中取消）</text>
+  </view>
+
+  <view class="profile-strip" bindtap="onSwitchProfileTap">
+    <view>
+      <text class="profile-label">当前分享档案：</text>
+      <text class="profile-name">{{activeProfileName}}</text>
+    </view>
+    <text class="profile-switch">切换档案 ›</text>
   </view>
 
   <view class="form-group">
     <view class="section-title">选择数据范围</view>
     <radio-group bindchange="onRangeChange" class="radio-group">
       <label class="radio-item">
-        <radio value="7" checked="{{timeRange === '7'}}" color="#1890ff"/>
-        <text>最近7天</text>
+        <radio value="7" checked="{{timeRange === '7'}}" color="#1677ff" />
+        <text>最近 7 天</text>
       </label>
       <label class="radio-item">
-        <radio value="30" checked="{{timeRange === '30'}}" color="#1890ff"/>
-        <text>最近30天</text>
+        <radio value="30" checked="{{timeRange === '30'}}" color="#1677ff" />
+        <text>最近 30 天（推荐复诊）</text>
       </label>
       <label class="radio-item">
-        <radio value="all" checked="{{timeRange === 'all'}}" color="#1890ff"/>
+        <radio value="all" checked="{{timeRange === 'all'}}" color="#1677ff" />
         <text>全部历史数据</text>
       </label>
     </radio-group>
   </view>
 
   <view class="form-group">
-    <view class="section-title">高级选项</view>
+    <view class="section-title">链接备注（选填，可忽略）</view>
+    <input
+      class="remark-input"
+      type="text"
+      maxlength="30"
+      value="{{remark}}"
+      bindinput="onRemarkInput"
+      placeholder="如：给女儿看、给老伴、给张医生（可不填）"
+    />
+    <view class="tips">备注仅自己可见，方便后续在「管理分享链接」中区分发给了谁。</view>
+  </view>
+
+  <view class="form-group">
+    <view class="section-title">实时同步设置</view>
     <view class="switch-item">
       <text>实时同步后续新数据</text>
-      <switch checked="{{shareFutureData}}" bindchange="onFutureDataChange" color="#1890ff"/>
+      <switch checked="{{shareFutureData}}" bindchange="onFutureDataChange" color="#1677ff" />
     </view>
-    <view class="tips">开启后，对方在链接有效期内也能看到您新录入的数据。</view>
+    <view class="tips">开启后，家人导入链接或在网页打开时都能实时看到您最新录入的血压数据；链接长期有效，您可随时取消。</view>
   </view>
 
   <view class="action-area">
     <button class="generate-btn" bindtap="generateLink" loading="{{isLoading}}" disabled="{{isLoading}}">
       生成分享链接
     </button>
-    <button class="copy-btn" bindtap="goToManageLinks">
-      查看已生成的分享链接
+    <button class="manage-btn" bindtap="goToManageLinks">
+      管理已生成的分享链接
     </button>
-    
+
     <view class="result-area" wx:if="{{shareLink}}">
       <view class="success-tips">
-        <icon type="success" size="20" color="#52c41a"/>
-        <text>链接已生成，有效期至 {{expirationTime}}</text>
+        <icon type="success" size="20" color="#07c160" />
+        <text>链接已生成 · 长期有效（可随时取消）</text>
       </view>
+      <view class="remark-preview" wx:if="{{generatedRemark}}">备注：{{generatedRemark}}</view>
+
       <button class="share-wx-btn" open-type="share">
-        发送给微信好友
+        发送微信卡片给家人/医生
       </button>
 
       <view class="link-box" wx:if="{{httpLink}}">
-        <view class="link-label">浏览器访问链接：</view>
+        <view class="link-label">分享链接（发给家人粘贴导入或浏览器查看）：</view>
         <view class="link-content">
-          <text class="link-text">{{httpLink}}</text>
+          <text class="link-text" user-select="true">{{httpLink}}</text>
         </view>
-        <button class="copy-btn" bindtap="copyLink">复制链接</button>
+        <button class="copy-btn" bindtap="copyLink">复制分享链接</button>
+        <view class="import-guide" wx:if="{{generatedShareFuture}}">
+          家人收到链接后，在小程序「家庭报告 → 导入家人分享」中粘贴即可实时查看您的血压数据。
+        </view>
       </view>
     </view>
   </view>
+
+  <privacy-consent-modal bind:agreed="onPrivacyAgreed" />
 </view>

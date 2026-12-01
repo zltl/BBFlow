@@ -1,29 +1,99 @@
 import { API_ENDPOINTS } from '../../config';
-import { request } from '../../utils/request';
+import {
+  BPTargets,
+  evaluateBP,
+  formatDateKey,
+  formatDateTime,
+  formatTimeHM,
+  getTimePeriodLabel,
+  mergeRecordsBySession,
+  parseSafeDate,
+  parseTags,
+} from '../../utils/bp';
+import { hasPrivacyConsent, requestPrivacyConsent } from '../../utils/privacy';
+import { ensureLogin, request } from '../../utils/request';
+import {
+  fetchAndSyncProfiles,
+  getActiveProfile,
+  getCachedProfilesBundle,
+  getProfileTargets,
+  isElderMode,
+  ProfileItem,
+  setActiveProfile,
+} from '../../utils/theme';
+
+interface RawRecord {
+  id: number;
+  systolic: number;
+  diastolic: number;
+  heart_rate?: number | null;
+  measured_at: string;
+  tags?: any;
+  note?: string;
+}
 
 Page({
   data: {
+    elderMode: false,
+    privacyConsented: false,
+    activeProfileName: '本人',
+    activeProfileRoleText: '',
+    targetLabel: '<135/85 mmHg',
+    isReadOnlyProfile: false,
     records: [] as any[],
     filterDate: '',
     isLoading: false,
-    hasMore: true,
-    autoAverage: true
+    hasMore: false,
+    autoAverage: true,
+    loadError: '',
   },
 
-  // Pagination state
+  _activeProfile: null as ProfileItem | null,
+  _targets: { sysHigh: 135, diaHigh: 85, sysLow: 90, diaLow: 60 } as BPTargets,
+  _rawRecords: [] as RawRecord[],
   _allRecords: [] as any[],
   _pageSize: 20,
   _currentPage: 1,
 
-  onShow() {
+  async onShow() {
+    const consented = hasPrivacyConsent();
     const storageValue = wx.getStorageSync('autoAverage');
-    const autoAverage = storageValue === '' ? true : storageValue;
-    this.setData({ autoAverage });
+    const autoAverage = storageValue === '' ? true : Boolean(storageValue);
+    this.setData({
+      elderMode: isElderMode(),
+      privacyConsented: consented,
+      autoAverage,
+    });
+    if (!consented) {
+      return;
+    }
+    await this.syncProfile();
     this.loadRecords();
   },
 
-  onPullDownRefresh() {
+  async onRequestConsent() {
+    const agreed = await requestPrivacyConsent('查看与管理历史血压记录');
+    if (agreed) {
+      await this.onPrivacyAgreed();
+    }
+  },
+
+  async onPrivacyAgreed() {
+    this.setData({ privacyConsented: true });
+    if (!wx.getStorageSync('token')) {
+      await ensureLogin();
+    }
+    await this.syncProfile();
     this.loadRecords();
+  },
+
+  async onPullDownRefresh() {
+    if (!hasPrivacyConsent()) {
+      wx.stopPullDownRefresh();
+      return;
+    }
+    await this.syncProfile();
+    await this.loadRecords();
     wx.stopPullDownRefresh();
   },
 
@@ -33,281 +103,212 @@ Page({
     }
   },
 
+  async syncProfile() {
+    let profile = getActiveProfile();
+    if (wx.getStorageSync('token')) {
+      try {
+        const synced = await fetchAndSyncProfiles();
+        if (synced.activeProfile) {
+          profile = synced.activeProfile;
+        }
+      } catch {
+        // Use cached profile on failure
+      }
+    }
+    this.applyProfile(profile);
+  },
+
+  applyProfile(profile: ProfileItem | null) {
+    this._activeProfile = profile;
+    const targets = getProfileTargets(profile);
+    this._targets = targets;
+    const isReadOnly = profile?.role === 'viewer';
+    const roleText =
+      profile?.role === 'viewer'
+        ? '亲情守护 · 仅查看'
+        : profile?.role === 'manager'
+          ? '亲情守护 · 可协助管理'
+          : '';
+    this.setData({
+      activeProfileName: profile?.display_name || '本人',
+      activeProfileRoleText: roleText,
+      targetLabel: `<${targets.sysHigh}/${targets.diaHigh} mmHg`,
+      isReadOnlyProfile: isReadOnly,
+    });
+  },
+
+  onSwitchProfileTap() {
+    const { ownProfiles, caredProfiles } = getCachedProfilesBundle();
+    const allProfiles = [...ownProfiles, ...caredProfiles];
+    if (allProfiles.length === 0) {
+      wx.navigateTo({ url: '/pages/family/index' });
+      return;
+    }
+    const visibleProfiles = allProfiles.slice(0, 5);
+    const activeId = this._activeProfile?.id || 0;
+    const itemList = visibleProfiles.map((p) => `${p.id === activeId ? '✓ ' : ''}${p.display_name}`);
+    itemList.push('管理家庭成员与亲情守护...');
+
+    wx.showActionSheet({
+      itemList,
+      success: (res) => {
+        if (res.tapIndex === visibleProfiles.length) {
+          wx.navigateTo({ url: '/pages/family/index' });
+          return;
+        }
+        const chosen = visibleProfiles[res.tapIndex];
+        if (!chosen) return;
+        setActiveProfile(chosen);
+        this.applyProfile(chosen);
+        this.loadRecords();
+      },
+    });
+  },
+
   toggleAutoAverage() {
     const newValue = !this.data.autoAverage;
     this.setData({ autoAverage: newValue });
     wx.setStorageSync('autoAverage', newValue);
-    this.loadRecords();
+    this.rebuildList();
   },
 
-  mergeRecordsByTimeWindow(records: any[], windowHours: number = 2): any[] {
-    if (!this.data.autoAverage || records.length === 0) return records;
-
-    const windowMs = windowHours * 60 * 60 * 1000;
-    const merged: any[] = [];
-    let currentGroup: any[] = [];
-
-    records.forEach((record, index) => {
-      if (currentGroup.length === 0) {
-        currentGroup.push(record);
-      } else {
-        const lastTime = new Date(currentGroup[0].measured_at).getTime();
-        const currentTime = new Date(record.measured_at).getTime();
-        
-        if (Math.abs(currentTime - lastTime) <= windowMs) {
-          currentGroup.push(record);
-        } else {
-          merged.push(this.averageGroup(currentGroup));
-          currentGroup = [record];
-        }
-      }
-
-      if (index === records.length - 1 && currentGroup.length > 0) {
-        merged.push(this.averageGroup(currentGroup));
-      }
-    });
-
-    return merged;
-  },
-
-  averageGroup(group: any[]): any {
-    if (group.length === 1) return group[0];
-
-    const avgSystolic = Math.round(group.reduce((sum, r) => sum + r.systolic, 0) / group.length);
-    const avgDiastolic = Math.round(group.reduce((sum, r) => sum + r.diastolic, 0) / group.length);
-    const avgHeartRate = Math.round(group.reduce((sum, r) => sum + (r.heart_rate || 0), 0) / group.length);
-
-    const allTags = Array.from(new Set(group.flatMap(r => r.tags || [])));
-    const notes = group.map(r => r.note).filter(n => n).join('; ');
-
-    return {
-      ...group[0],
-      systolic: avgSystolic,
-      diastolic: avgDiastolic,
-      heart_rate: avgHeartRate,
-      tags: allTags,
-      note: notes || group[0].note,
-      _mergedCount: group.length,
-      _originalRecords: group
-    };
-  },
-
-  loadRecords() {
-    const openid = wx.getStorageSync('openid');
-    if (!openid) {
-      this.loadLocalRecords();
+  async loadRecords() {
+    if (!wx.getStorageSync('token')) {
+      this._rawRecords = [];
+      this.setData({ loadError: '请先登录后再查看历史记录', records: [], hasMore: false });
       return;
     }
 
-    this.setData({ isLoading: true });
+    const profileId = this._activeProfile?.id || 0;
+    const query = profileId > 0 ? `?profile_id=${profileId}&limit=300` : '?limit=300';
 
-    request<{ data: any[] }>({
-      url: `/records?openid=${openid}`,
-      method: 'GET'
-    }).then(res => {
-      let records = res.data.map(item => {
-        const dateObj = new Date(item.measured_at);
-        const month = (dateObj.getMonth() + 1).toString().padStart(2, '0');
-        const day = dateObj.getDate().toString().padStart(2, '0');
-        const hour = dateObj.getHours().toString().padStart(2, '0');
-        const minute = dateObj.getMinutes().toString().padStart(2, '0');
-        const level = this.getHypertensionLevel(item.systolic, item.diastolic);
-
-        let tags = [];
-        try {
-          tags = typeof item.tags === 'string' ? JSON.parse(item.tags) : item.tags;
-        } catch (e) {
-          tags = item.tags ? [item.tags] : [];
-        }
-
-        return {
-          ...item,
-          measuredAt: this.formatDateString(item.measured_at),
-          dateStr: `${month}月${day}日`,
-          timeStr: `${hour}:${minute}`,
-          tags: tags,
-          heartRate: item.heart_rate,
-          hypertensionLevel: level
-        };
+    this.setData({ isLoading: true, loadError: '' });
+    try {
+      const res = await request<{ data: RawRecord[] }>({
+        url: `${API_ENDPOINTS.RECORDS}${query}`,
+        method: 'GET',
+        showError: false,
       });
-
-      if (this.data.filterDate) {
-        records = records.filter(r => r.measuredAt.startsWith(this.data.filterDate));
-      }
-
-      // Apply auto-average if enabled
-      records = this.mergeRecordsByTimeWindow(records, 2);
-
-      // Store all processed records
-      this._allRecords = records;
-      this._currentPage = 1;
-      
-      // Initial render
-      this.renderPage(1);
-
-    }).catch(err => {
+      this._rawRecords = Array.isArray(res?.data) ? res.data : [];
+      this.rebuildList();
+    } catch (err) {
       console.error('Failed to load records from server', err);
-      this.loadLocalRecords();
-    }).finally(() => {
+      this.setData({ loadError: '历史记录加载失败，点此重试' });
+    } finally {
       this.setData({ isLoading: false });
+    }
+  },
+
+  rebuildList() {
+    const mergedDesc = mergeRecordsBySession(this._rawRecords, this.data.autoAverage, 15, true);
+    let list = mergedDesc.map((item) => {
+      const dateObj = parseSafeDate(item.measured_at);
+      const dateKey = formatDateKey(dateObj);
+      const dateLabel = `${dateObj.getMonth() + 1}月${dateObj.getDate()}日`;
+      const timeStr = formatTimeHM(dateObj);
+      const periodLabel = getTimePeriodLabel(dateObj.getHours());
+      const level = evaluateBP(item.systolic, item.diastolic, this._targets);
+      const tags = parseTags(item.tags);
+      const hrValid =
+        item.heart_rate !== null &&
+        item.heart_rate !== undefined &&
+        Number(item.heart_rate) > 0
+          ? Number(item.heart_rate)
+          : null;
+
+      return {
+        ...item,
+        measuredAt: formatDateTime(dateObj),
+        dateKey,
+        dateLabel,
+        timeStr,
+        periodLabel,
+        tags,
+        heartRateText: hrValid !== null ? String(hrValid) : '--',
+        hypertensionLevel: level,
+      };
     });
+
+    if (this.data.filterDate) {
+      list = list.filter((r) => r.dateKey.startsWith(this.data.filterDate));
+    }
+
+    this._allRecords = list;
+    this._currentPage = 1;
+    this.renderPage(1);
   },
 
   loadMoreRecords() {
-    this.setData({ isLoading: true });
-    
-    // Simulate async delay for smoother UX
-    setTimeout(() => {
-      this._currentPage++;
-      this.renderPage(this._currentPage);
-      this.setData({ isLoading: false });
-    }, 300);
+    this._currentPage++;
+    this.renderPage(this._currentPage);
   },
 
   renderPage(page: number) {
-    const pageSize = this._pageSize;
-    const totalRecords = this._allRecords.length;
-    const endIndex = page * pageSize;
-    
+    const endIndex = page * this._pageSize;
     const currentSlice = this._allRecords.slice(0, endIndex);
     const groupedRecords = this.groupRecordsByDate(currentSlice);
-    
+
     this.setData({
       records: groupedRecords,
-      hasMore: endIndex < totalRecords
+      hasMore: endIndex < this._allRecords.length,
     });
-  },
-
-  loadLocalRecords() {
-    try {
-      const allRecords = wx.getStorageSync('bp_records') || [];
-      // Sort by measuredAt desc
-      allRecords.sort((a: any, b: any) => new Date(b.measuredAt).getTime() - new Date(a.measuredAt).getTime());
-
-      let displayRecords = allRecords.map((item: any) => {
-        const level = this.getHypertensionLevel(item.systolic, item.diastolic);
-        
-        // Format Date and Time
-        const dateObj = new Date(item.measuredAt);
-        const dateStr = `${dateObj.getFullYear()}-${(dateObj.getMonth() + 1).toString().padStart(2, '0')}-${dateObj.getDate().toString().padStart(2, '0')}`;
-        const timeStr = `${dateObj.getHours().toString().padStart(2, '0')}:${dateObj.getMinutes().toString().padStart(2, '0')}`;
-        
-        // Parse tags if string
-        let tags = item.tags;
-        if (typeof tags === 'string') {
-            try {
-                tags = JSON.parse(tags);
-            } catch (e) {
-                tags = [];
-            }
-        }
-
-        return { 
-            ...item, 
-            hypertensionLevel: level,
-            dateStr,
-            timeStr,
-            tags: Array.isArray(tags) ? tags : []
-        };
-      });
-
-      if (this.data.filterDate) {
-        displayRecords = displayRecords.filter((r: any) => {
-          return r.measuredAt.startsWith(this.data.filterDate);
-        });
-      }
-
-      // Store all processed records
-      this._allRecords = displayRecords;
-      this._currentPage = 1;
-      this.renderPage(1);
-      
-    } catch (e) {
-      console.error('Failed to load local records', e);
-    }
-  },
-
-  formatDateString(isoString: string) {
-    if (!isoString) return '';
-    const date = new Date(isoString);
-    const year = date.getFullYear();
-    const month = (date.getMonth() + 1).toString().padStart(2, '0');
-    const day = date.getDate().toString().padStart(2, '0');
-    const hour = date.getHours().toString().padStart(2, '0');
-    const minute = date.getMinutes().toString().padStart(2, '0');
-    return `${year}-${month}-${day} ${hour}:${minute}`;
-  },
-
-  getHypertensionLevel(systolic: number, diastolic: number) {
-    let level = -1;
-    let text = '正常';
-    let color = '#52c41a';
-    let detail = '';
-
-    if (systolic >= 180 || diastolic >= 110) {
-        level = 3; text = '三级高血压'; color = '#ff4d4f';
-    } else if (systolic >= 160 || diastolic >= 100) {
-        level = 2; text = '二级高血压'; color = '#ff7a45';
-    } else if (systolic >= 140 || diastolic >= 90) {
-        level = 1; text = '一级高血压'; color = '#ffa940';
-    } else if (systolic >= 120 || diastolic >= 80) {
-        level = 0; text = '正常高值'; color = '#faad14';
-    }
-
-    // Generate detail text for warning
-    if (level >= 1) {
-        const sysHigh = systolic >= 140;
-        const diaHigh = diastolic >= 90;
-        if (sysHigh && diaHigh) {
-            detail = '收缩压与舒张压均偏高';
-        } else if (sysHigh) {
-            detail = '收缩压偏高，舒张压正常';
-        } else if (diaHigh) {
-            detail = '舒张压偏高，收缩压正常';
-        }
-    }
-
-    return { level, text, color, detail };
   },
 
   groupRecordsByDate(records: any[]) {
-    const groups: any = {};
-    records.forEach(record => {
-      const dateKey = record.dateStr;
-      if (!groups[dateKey]) {
-        groups[dateKey] = [];
+    const groups: Record<string, any[]> = {};
+    records.forEach((record) => {
+      const key = record.dateKey;
+      if (!groups[key]) {
+        groups[key] = [];
       }
-      groups[dateKey].push(record);
+      groups[key].push(record);
     });
-    return Object.keys(groups).sort((a, b) => new Date(b).getTime() - new Date(a).getTime()).map(key => ({
-      date: key,
-      records: groups[key]
-    }));
+    return Object.keys(groups)
+      .sort((a, b) => b.localeCompare(a))
+      .map((key) => ({
+        dateKey: key,
+        dateLabel: groups[key]?.[0]?.dateLabel || key,
+        records: groups[key],
+      }));
   },
 
   onDateFilterChange(e: WechatMiniprogram.PickerChange) {
-    this.setData({
-      filterDate: e.detail.value as string
-    }, () => {
-      this.loadRecords();
-    });
+    this.setData({ filterDate: String(e.detail.value || '') }, () => this.rebuildList());
+  },
+
+  clearDateFilter() {
+    if (!this.data.filterDate) return;
+    this.setData({ filterDate: '' }, () => this.rebuildList());
   },
 
   goToRecord() {
-    wx.switchTab({
-      url: '/pages/record/record'
-    });
+    wx.switchTab({ url: '/pages/record/record' });
   },
 
   showDetail(e: WechatMiniprogram.TouchEvent) {
     const item = e.currentTarget.dataset.item;
+    if (!item) return;
+
+    const tagsLabel = Array.isArray(item.tags) && item.tags.length > 0 ? item.tags.join('、') : '无';
+    const mergedLabel = item._mergedCount > 1 ? `\n同次合并：${item._mergedCount} 次均值` : '';
+    const content = `时间：${item.measuredAt}\n高压：${item.systolic} mmHg\n低压：${item.diastolic} mmHg\n心率：${item.heartRateText}\n评估：${item.hypertensionLevel?.text || ''}${mergedLabel}\n标签：${tagsLabel}\n备注：${item.note || '无'}`;
+
+    if (this.data.isReadOnlyProfile) {
+      wx.showModal({
+        title: '记录详情',
+        content,
+        showCancel: false,
+      });
+      return;
+    }
+
     wx.showActionSheet({
       itemList: ['查看详情', '编辑记录', '删除记录'],
       success: (res) => {
         if (res.tapIndex === 0) {
           wx.showModal({
             title: '记录详情',
-            content: `时间: ${item.measuredAt}\n高压: ${item.systolic}\n低压: ${item.diastolic}\n心率: ${item.heartRate}\n标签: ${item.tags ? item.tags.join(', ') : '无'}\n备注: ${item.note || '无'}`,
+            content,
             showCancel: false,
           });
         } else if (res.tapIndex === 1) {
@@ -326,7 +327,7 @@ Page({
       wx.showModal({
         title: '删除记录',
         content: '确认删除这条血压记录吗？',
-        confirmColor: '#ff4d4f',
+        confirmColor: '#cf1322',
         success: (res) => resolve(!!res.confirm),
       });
     });

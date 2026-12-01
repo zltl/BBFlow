@@ -1,117 +1,268 @@
-<view class="page">
+<view class="page {{elderMode ? 'elder-mode' : ''}}">
+  <view class="privacy-banner" wx:if="{{!privacyConsented}}">
+    <text class="privacy-banner-text">当前为仅浏览模式，同意《用户服务协议》和《隐私政策》后可管理用药与服药打卡。</text>
+    <button size="mini" class="privacy-banner-btn" bindtap="onRequestConsent">去同意</button>
+  </view>
+
+  <!-- 顶部档案与操作区 -->
   <view class="hero-card">
-    <view>
-      <view class="hero-title">用药管理</view>
-      <view class="hero-subtitle">记录药物、设置提醒时间，并随时完成服药打卡。</view>
+    <view class="hero-left">
+      <view class="hero-title">{{activeProfileName}} · 用药管理</view>
+      <view class="hero-subtitle">支持早晚多时段提醒、按时段防重打卡与近30天依从率统计。</view>
     </view>
-    <button class="primary-btn" size="mini" bindtap="showCreateForm">添加药物</button>
+    <button class="primary-btn hero-add-btn" size="mini" bindtap="showCreateForm" wx:if="{{canWrite}}">+ 添加药物</button>
+  </view>
+
+  <view class="viewer-banner" wx:if="{{!canWrite}}">
+    当前为「仅查看」权限，可查看该档案的用药计划与今日服药进度。
   </view>
 
   <view class="status-banner loading" wx:if="{{isLoading}}">正在加载用药数据...</view>
   <view class="status-banner error" wx:if="{{loadError}}" bindtap="loadData">{{loadError}}</view>
 
-  <view class="reminder-card">
-    <view class="section-title">提醒设置</view>
+  <!-- 诚实透明的微信提醒额度卡片 -->
+  <view class="reminder-card" wx:if="{{canWrite}}">
+    <view class="section-title">🔔 微信提醒设置</view>
+
+    <view class="quota-highlight-box">
+      <view class="quota-row">
+        <text class="quota-label">剩余微信提醒额度：</text>
+        <text class="quota-num {{subscribeQuota > 0 ? 'has-quota' : 'no-quota'}}">{{subscribeQuota}} 次</text>
+      </view>
+      <view class="quota-explain">
+        按微信个人小程序规则，每次点击订阅授权可接收 1 次微信提醒通知。您可多点几次下方按钮提前备好额度，每天服药打卡时也可顺手补充。
+      </view>
+      <button
+        class="grant-quota-btn"
+        bindtap="onGrantSubscribeQuota"
+        disabled="{{grantingQuota}}"
+      >
+        {{grantingQuota ? '授权中...' : '+1 增加提醒次数'}}
+      </button>
+    </view>
+
     <view class="reminder-row-line">
-      <text>用药提醒</text>
-      <switch checked="{{medRemindersEnabled}}" bindchange="onMedReminderSwitch" color="#1677ff" />
+      <text class="reminder-label">开启用药时间提醒</text>
+      <switch checked="{{medRemindersEnabled}}" bindchange="onMedReminderSwitch" color="#07c160" />
     </view>
     <view class="reminder-row-line">
-      <text>测量提醒</text>
-      <switch checked="{{measureRemindersEnabled}}" bindchange="onMeasureReminderSwitch" color="#1677ff" />
+      <text class="reminder-label">开启每日测血压提醒</text>
+      <switch checked="{{measureRemindersEnabled}}" bindchange="onMeasureReminderSwitch" color="#07c160" />
     </view>
     <picker mode="time" value="{{measureReminderTime}}" bindchange="onMeasureReminderTimeChange" wx:if="{{measureRemindersEnabled}}">
-      <view class="picker">测量提醒时间：{{measureReminderTime}}</view>
+      <view class="picker">每日测量提醒时间：{{measureReminderTime}}（点击修改）</view>
     </picker>
-    <view class="field-hint">开启前会请求微信订阅消息授权；需在微信公众平台配置模板 ID。</view>
-    <button class="primary-btn" size="mini" bindtap="requestSubscribeAuth">重新授权订阅消息</button>
   </view>
 
+  <!-- 统计概览 -->
   <view class="stats-grid">
     <view class="stat-card">
-      <text class="stat-value">{{medications.length}}</text>
-      <text class="stat-label">药物总数</text>
+      <text class="stat-value">{{activeMedCount}}</text>
+      <text class="stat-label">在用降压药</text>
     </view>
     <view class="stat-card">
       <text class="stat-value">{{averageAdherence}}%</text>
-      <text class="stat-label">近30天平均依从性</text>
+      <text class="stat-label">近30天平均依从率</text>
     </view>
   </view>
 
-  <view class="form-card" wx:if="{{formVisible}}">
-    <view class="section-title">{{editingId ? '编辑药物' : '新增药物'}}</view>
+  <!-- 新增/编辑药物表单 -->
+  <view class="form-card" wx:if="{{formVisible && canWrite}}">
+    <view class="section-title">{{editingId ? '编辑药物' : '新增常用药物'}}</view>
+
     <view class="field-block">
-      <view class="field-label">常见降压药</view>
-      <view class="field-hint">按类别快速选择，也可以直接在下方手动输入或修改药物名称。</view>
+      <view class="field-label">常见降压药（含商品名快速选）</view>
+      <view class="field-hint">点击下方常见药物自动填入通用名与商品名，也可以直接手写修改。</view>
       <view class="group-list">
         <view class="group-card" wx:for="{{medicationGroups}}" wx:key="category" wx:for-item="group">
           <view class="group-title">{{group.category}}</view>
           <view class="option-list">
-            <view class="option-chip {{name === medication ? 'selected' : ''}}" wx:for="{{group.items}}" wx:key="*this" wx:for-item="medication" bindtap="selectMedication" data-name="{{medication}}">
-              {{medication}}
+            <view
+              class="option-chip {{name === drug.name ? 'selected' : ''}}"
+              wx:for="{{group.items}}"
+              wx:key="name"
+              wx:for-item="drug"
+              bindtap="selectMedication"
+              data-name="{{drug.name}}"
+              data-brand="{{drug.brand}}"
+            >
+              {{drug.label}}
             </view>
           </view>
         </view>
       </view>
     </view>
-    <input class="input" placeholder="药物名称，例如：缬沙坦" value="{{name}}" bindinput="onNameInput" />
 
     <view class="field-block">
-      <view class="field-label">常用剂量</view>
+      <view class="field-label">药物通用名（必填）</view>
+      <input class="input" placeholder="如：氨氯地平" value="{{name}}" bindinput="onNameInput" />
+    </view>
+
+    <view class="field-block">
+      <view class="field-label">商品名 / 俗称（选填，方便对照药盒核对）</view>
+      <input class="input" placeholder="如：络活喜、拜新同、代文" value="{{brandName}}" bindinput="onBrandNameInput" />
+    </view>
+
+    <view class="field-block">
+      <view class="field-label">每次剂量</view>
       <view class="option-list compact">
-        <view class="option-chip {{dosage === item ? 'selected' : ''}}" wx:for="{{dosageOptions}}" wx:key="*this" bindtap="selectDosageOption" data-value="{{item}}">
+        <view
+          class="option-chip {{dosage === item ? 'selected' : ''}}"
+          wx:for="{{dosageOptions}}"
+          wx:key="*this"
+          bindtap="selectDosageOption"
+          data-value="{{item}}"
+        >
           {{item}}
         </view>
       </view>
+      <input class="input" placeholder="如：5mg 或 1片" value="{{dosage}}" bindinput="onDosageInput" />
     </view>
-    <input class="input" placeholder="剂量，例如：80mg" value="{{dosage}}" bindinput="onDosageInput" />
 
     <view class="field-block">
-      <view class="field-label">常用频次</view>
+      <view class="field-label">服药频次</view>
       <view class="option-list compact">
-        <view class="option-chip {{frequency === item ? 'selected' : ''}}" wx:for="{{frequencyOptions}}" wx:key="*this" bindtap="selectFrequencyOption" data-value="{{item}}">
+        <view
+          class="option-chip {{frequency === item ? 'selected' : ''}}"
+          wx:for="{{frequencyOptions}}"
+          wx:key="*this"
+          bindtap="selectFrequencyOption"
+          data-value="{{item}}"
+        >
           {{item}}
         </view>
       </view>
+      <input class="input" placeholder="如：每日早晚各1次" value="{{frequency}}" bindinput="onFrequencyInput" />
     </view>
-    <input class="input" placeholder="频次，例如：每日 1 次" value="{{frequency}}" bindinput="onFrequencyInput" />
-    <picker mode="time" value="{{reminderTime}}" bindchange="onReminderTimeChange">
-      <view class="picker">提醒时间：{{reminderTime}}</view>
-    </picker>
+
+    <!-- 多时段服药时间 -->
+    <view class="field-block">
+      <view class="field-label">每日服药提醒时段（支持多个时间）</view>
+      <view class="slot-presets">
+        <view class="preset-chip" bindtap="applySlotPreset" data-preset="morning">仅早晨 08:00</view>
+        <view class="preset-chip" bindtap="applySlotPreset" data-preset="twice">早晚 08:00 / 20:00</view>
+        <view class="preset-chip" bindtap="applySlotPreset" data-preset="thrice">早中晚 3 次</view>
+        <view class="preset-chip" bindtap="applySlotPreset" data-preset="bedtime">睡前 21:30</view>
+      </view>
+
+      <view class="slot-editor-list">
+        <view class="slot-editor-row" wx:for="{{scheduleTimes}}" wx:key="index">
+          <picker mode="time" value="{{item}}" bindchange="onSlotTimeChange" data-index="{{index}}" class="slot-picker-flex">
+            <view class="slot-time-box">第 {{index + 1}} 次：{{item}}（点此改时间）</view>
+          </picker>
+          <text
+            class="slot-remove-btn"
+            wx:if="{{scheduleTimes.length > 1}}"
+            bindtap="removeScheduleSlot"
+            data-index="{{index}}"
+          >
+            删除
+          </text>
+        </view>
+      </view>
+      <button size="mini" class="ghost-btn add-slot-btn" bindtap="addScheduleSlot">+ 添加一个服药时间</button>
+    </view>
+
     <view class="form-actions">
-      <button class="ghost-btn" bindtap="hideForm">取消</button>
-      <button class="primary-btn" bindtap="saveMedication">保存</button>
+      <button class="ghost-btn form-action-btn" bindtap="hideForm">取消</button>
+      <button class="primary-btn form-action-btn" bindtap="saveMedication">保存药物</button>
     </view>
   </view>
 
+  <!-- 空状态 -->
   <view class="empty-card" wx:if="{{!isLoading && medications.length === 0}}">
-    <text class="empty-title">还没有添加药物</text>
-    <text class="empty-desc">先把常用降压药加入清单，后续就可以直接打卡和查看依从性。</text>
+    <text class="empty-title">还没有添加降压药</text>
+    <text class="empty-desc">添加常用药物后，每天可在「今日」页面一键按时段打卡，防止忘记或重复服药。</text>
   </view>
 
+  <!-- 药物列表与今日时段打卡 -->
   <view class="med-list" wx:if="{{medications.length > 0}}">
     <view class="med-card" wx:for="{{medications}}" wx:key="id">
       <view class="med-head">
-        <view>
-          <view class="med-name">{{item.name}}</view>
-          <view class="med-meta">{{item.dosage || '未填写剂量'}} · {{item.frequency || '未填写频次'}}</view>
+        <view class="med-head-left">
+          <view class="med-name">
+            {{item.name}}<text class="med-brand" wx:if="{{item.brandName}}">（{{item.brandName}}）</text>
+          </view>
+          <view class="med-meta">{{item.dosage || '未填剂量'}} · {{item.frequency || '按时段服用'}}</view>
         </view>
         <view class="status {{item.is_active ? 'active' : 'muted'}}">{{item.is_active ? '启用中' : '已停用'}}</view>
       </view>
 
-      <view class="reminder-row">提醒时间：{{item.reminder_time || '未设置'}}</view>
+      <view class="reminder-row">每日时段：{{item.scheduleText}}</view>
 
+      <!-- 真实依从率（已服 / 应服） -->
       <view class="adherence-card">
-        <text class="adherence-value">依从性 {{item.adherenceRateText}}</text>
-        <text class="adherence-meta">已服用 {{item.takenCount}} 次 · 跳过 {{item.skippedCount}} 次</text>
+        <text class="adherence-value">
+          近30天：已服 {{item.takenCount}} / 应服 {{item.expectedCount}} 次 · {{item.adherenceRateText}}
+        </text>
+        <text class="adherence-meta" wx:if="{{item.skippedCount > 0}}">其中标记跳过 {{item.skippedCount}} 次</text>
       </view>
 
-      <view class="actions" wx:if="{{item.is_active}}">
-        <button size="mini" class="success-btn" bindtap="logMedication" data-id="{{item.id}}">已服用</button>
-        <button size="mini" class="ghost-btn" bindtap="logMedication" data-id="{{item.id}}" data-skipped="true">跳过</button>
-        <button size="mini" class="ghost-btn" bindtap="editMedication" data-item="{{item}}">编辑</button>
+      <!-- 今日各时段防重打卡区 -->
+      <view class="today-slots-section" wx:if="{{item.is_active && item.todaySlots.length > 0}}">
+        <view class="today-slots-label">今日服药打卡</view>
+        <view class="today-slot-row" wx:for="{{item.todaySlots}}" wx:for-item="slotItem" wx:key="slot">
+          <text class="slot-time-tag">{{slotItem.slot}}</text>
+
+          <view class="slot-right" wx:if="{{slotItem.status === 'pending'}}">
+            <block wx:if="{{canWrite}}">
+              <button
+                size="mini"
+                class="success-btn"
+                bindtap="logSlotMedication"
+                data-id="{{item.id}}"
+                data-slot="{{slotItem.slot}}"
+              >
+                已服药
+              </button>
+              <button
+                size="mini"
+                class="ghost-btn"
+                bindtap="logSlotMedication"
+                data-id="{{item.id}}"
+                data-slot="{{slotItem.slot}}"
+                data-skipped="true"
+              >
+                跳过
+              </button>
+            </block>
+            <text class="slot-pending-text" wx:else>待服药</text>
+          </view>
+
+          <view class="slot-right" wx:if="{{slotItem.status === 'taken'}}">
+            <view class="taken-pill" bindtap="onTakenBadgeTap">
+              ✅ 已服药 {{slotItem.actionTimeText}}
+            </view>
+            <text
+              class="undo-link"
+              wx:if="{{canWrite && slotItem.logId > 0}}"
+              bindtap="undoMedicationLog"
+              data-log-id="{{slotItem.logId}}"
+            >
+              撤回
+            </text>
+          </view>
+
+          <view class="slot-right" wx:if="{{slotItem.status === 'skipped'}}">
+            <view class="skipped-pill">已跳过</view>
+            <text
+              class="undo-link"
+              wx:if="{{canWrite && slotItem.logId > 0}}"
+              bindtap="undoMedicationLog"
+              data-log-id="{{slotItem.logId}}"
+            >
+              撤回
+            </text>
+          </view>
+        </view>
+      </view>
+
+      <view class="actions" wx:if="{{canWrite && item.is_active}}">
+        <button size="mini" class="ghost-btn" bindtap="editMedication" data-item="{{item}}">编辑药物</button>
         <button size="mini" class="danger-btn" bindtap="stopMedication" data-id="{{item.id}}">停用</button>
       </view>
     </view>
   </view>
+
+  <privacy-consent-modal bind:agreed="onPrivacyAgreed" />
 </view>

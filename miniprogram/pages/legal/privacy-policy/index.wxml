@@ -1,0 +1,101 @@
+<view class="legal-page {{elderMode ? 'elder-mode' : ''}}">
+  <view class="header-card">
+    <view class="doc-title">安压宝隐私政策</view>
+    <view class="doc-meta">版本号：{{version}} · 更新与生效日期：{{updatedDate}}</view>
+    <view class="doc-intro">
+      「安压宝」微信小程序由个人开发者运营维护（联系邮箱：{{contactEmail}}）。我们深知健康与个人信息对您和家人的重要性，并将严格遵循合法、正当、必要和诚信原则处理您的信息。在您点击同意本隐私政策前，我们不会通过微信登录或网络接口主动收集、使用或存储您的任何个人信息。
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="title">1. 我们如何收集和使用您的个人信息</view>
+    <view class="content">
+      <view class="sub-block">
+        <view class="sub-title">（1）微信账号标识（OpenID）与设备标识展示</view>
+        <view class="item">• <text class="bold">收集目的与用途</text>：用于在您同意协议后创建或识别您的个人账号、保存和云端同步您的健康记录、保障亲情守护跨端绑定以及每日防滥用限频（每天默认限制录入与识别额度）。</view>
+        <view class="item">• <text class="bold">收集方式与范围</text>：仅在您明确同意本隐私政策后，通过微信登录接口（wx.login）向微信服务器换取您的匿名 OpenID。我们在「我的 -> 我的设备标识」中展示您的 OpenID，仅用于故障排查与帮助工单核对。</view>
+        <view class="item">• <text class="bold">非必要不收集声明</text>：我们<text class="highlight">不强制收集</text>您的手机号码、真实姓名、身份证号或微信头像昵称。若您选择「暂不同意（仅浏览）」，我们将不获取您的 OpenID，您仍可浏览测量指南与协议内容。</view>
+      </view>
+
+      <view class="sub-block">
+        <view class="sub-title">（2）血压、心率与用药健康数据（您主动录入）</view>
+        <view class="item">• <text class="bold">收集目的与用途</text>：用于保存、展示与分析血压变化趋势、脉压差与达标率，生成门诊复诊报告，以及实现服药防重打卡与依从性统计。</view>
+        <view class="item">• <text class="bold">收集方式与范围</text>：仅收集您在「今日记录」或「用药管理」中主动输入或修改的收缩压、舒张压、心率（选填）、测量手臂、测量时间、场景标签（选填）、备注（选填），以及药物名称、商品名（选填）、剂量、频次、服药时段和服药打卡记录。</view>
+        <view class="item">• <text class="bold">本地暂存说明</text>：在已同意授权但临时无网络的情况下，新录入的血压记录会先暂存于您的手机本地存储中，待恢复联网后上传同步。</view>
+      </view>
+
+      <view class="sub-block">
+        <view class="sub-title">（3）家庭成员档案与亲情守护信息（您主动填写）</view>
+        <view class="item">• <text class="bold">收集目的与用途</text>：支持同一设备管理多位家庭成员的健康档案、根据年龄/慢病情况推荐控压目标、生成分享链接或 6 位亲情邀请码供家人查看或协助管理，以及在危急血压提示弹窗时提供快捷拨号入口。</view>
+        <view class="item">• <text class="bold">收集方式与范围</text>：成员称呼、关系（选填）、出生年份（选填）、合并慢病情况（选填）、个性化控压目标、紧急联系人电话（选填）、分享备注（选填）以及亲情绑定关系。</view>
+        <view class="item">• <text class="bold">紧急联系人电话特别说明</text>：紧急联系人电话为<text class="highlight">完全选填</text>，仅在测得危急值且由您本人主动点击「呼叫紧急联系人」时调起手机系统拨号界面；小程序不会读取您的手机通讯录，也不会在后台自动外呼。</view>
+      </view>
+
+      <view class="sub-block">
+        <view class="sub-title">（4）相机/相册与血压计屏幕照片（拍照识别 OCR）</view>
+        <view class="item">• <text class="bold">收集目的与用途</text>：用于自动识别您拍摄或上传的电子血压计屏幕数字（高压、低压、心率），减少老年人手动输入的麻烦，并保留核对记录以提升识别准确率。</view>
+        <view class="item">• <text class="bold">收集方式与范围</text>：仅在您主动点击「拍照识别血压计」并经系统弹窗授权同意后，通过相机拍摄或从相册选择单张照片，经 HTTPS 加密上传至服务器。</view>
+        <view class="item">• <text class="bold">拒绝后果</text>：您拒绝相机或相册权限仅会导致无法使用拍照识别功能，不会影响您正常使用手动输入血压及本小程序其他全部功能。</view>
+      </view>
+
+      <view class="sub-block">
+        <view class="sub-title">（5）剪贴板、相册写入与订阅消息权限（按需主动触发）</view>
+        <view class="item">• <text class="bold">剪贴板读写</text>：仅在您主动点击「复制」「复制邮箱」「复制邀请码」或主动点击「从剪贴板粘贴」按钮时，才调用剪贴板写入或读取接口，用于传递分享链接、邀请码或设备标识；小程序不会在后台或页面打开时静默读取您的剪贴板。</view>
+        <view class="item">• <text class="bold">相册写入</text>：仅在「复诊报告」页面您主动点击「保存到相册」或「打印」并确认保存时请求相册写入权限，用于保存报告图片。</view>
+        <view class="item">• <text class="bold">微信订阅消息</text>：仅在您主动开启「服药提醒」「测量提醒」或点击「补充提醒次数」并在微信官方订阅弹窗中点击「允许」后，才会在对应时间或家人触发危急血压预警时发送一次性微信服务通知。</view>
+      </view>
+
+      <view class="sub-block">
+        <view class="sub-title">（6）建议反馈与帮助工单信息（含选填联系方式）</view>
+        <view class="item">• <text class="bold">收集目的与用途</text>：仅用于核查并修复您遇到的识别错误、功能缺陷或改进产品体验，并在您留下联系方式时向您回复处理进度。</view>
+        <view class="item">• <text class="bold">收集方式与范围</text>：您在「提交建议与反馈」或「帮助与工单」中主动填写的反馈类型、问题主题/内容及<text class="highlight">选填的联系方式</text>（微信号、邮箱或手机号等，不填亦可提交反馈）。我们承诺绝不将您留下的联系方式用于广告营销或向第三方出售。</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="title">2. 我们如何委托处理、共享与披露信息</view>
+    <view class="content">
+      <view class="item">• 我们<text class="highlight">不会向任何无关第三方出售、出租或非法提供</text>您的个人信息及健康记录。</view>
+      <view class="item">• 为实现上述核心服务，我们仅在必要范围内委托以下受托服务方处理相关数据：</view>
+      <view class="item">  1) <text class="bold">微信基础开放能力（腾讯公司）</text>：用于小程序登录态校验（wx.login）及您主动授权后的一次性订阅消息投递；</view>
+      <view class="item">  2) <text class="bold">百度智能云文字识别（OCR）服务</text>：当您主动使用拍照识别时，后端将血压计屏幕图片提交至百度智能云 OCR 接口以识别屏幕上的血压与心率数字；</view>
+      <view class="item">  3) <text class="bold">阿里云对象存储（OSS）</text>：用于安全存储您主动拍照识别上传的血压计照片，便于您对照核对及识别结果校验。</view>
+      <view class="item">• <text class="bold">家人分享与亲情守护披露</text>：仅当您主动生成分享链接或 6 位亲情邀请码并转发给特定家人时，对应被授权家人方可查看（或获授权协助记录）该档案的血压与用药数据；您可随时在「分享管理」或「家庭成员与亲情守护」中撤销链接或解除绑定。</view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="title">3. 信息存储地点、期限与安全保护</view>
+    <view class="content">
+      <view class="item">• <text class="bold">存储地点</text>：您的账号及健康数据均存储于中华人民共和国境内的服务器与数据库。</view>
+      <view class="item">• <text class="bold">存储期限</text>：我们仅在为您提供健康管理服务所必需的期限内保留您的个人信息。当您注销账号或撤回授权并清除数据时，我们将立即从业务数据库中永久删除您的账号及关联记录（法律法规另有强制保存期限规定的除外）。</view>
+      <view class="item">• <text class="bold">安全措施</text>：全站采用 HTTPS 加密传输与 JWT 身份令牌鉴权，对家庭档案与分享访问实施严格的所有者与权限隔离校验，防止未授权访问、篡改或泄露。</view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="title">4. 您对个人信息的权利</view>
+    <view class="content">
+      <view class="item">• <text class="bold">查阅与更正</text>：您可在「今日记录」「趋势」「历史记录」「家庭成员」「用药管理」页面随时查阅、修改或删除单条血压、药物与成员档案。</view>
+      <view class="item">• <text class="bold">数据导出</text>：您可在「我的 -> 数据导出与备份」随时导出所选档案的完整 JSON 备份或 CSV 表格。</view>
+      <view class="item">• <text class="bold">撤回授权同意</text>：您可随时前往「我的 -> 协议与隐私管理」点击「撤回授权」。撤回后，小程序将立即清除本地登录凭证与缓存并停止后续信息收集，恢复为仅浏览模式。</view>
+      <view class="item">• <text class="bold">注销账号与永久删除全部数据</text>：您可在「我的 -> 数据导出与备份」页面底部点击「删除我的账号与全部数据」，经二次确认后，系统将永久清空您名下的账号、家庭档案、血压记录、用药记录、分享链接、OCR 记录、反馈及工单数据且不可恢复。</view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="title">5. 未成年人保护、政策更新与联系我们</view>
+    <view class="content">
+      <view class="item">• 若您为未满 14 周岁的儿童或限制民事行为能力人，请在监护人阅读、同意本政策及《用户服务协议》后在监护人指导下使用本小程序。</view>
+      <view class="item">• 当本政策因业务调整或法律法规要求发生变更时，我们会在小程序内发布更新版本并向您提示，必要时重新征得您的授权同意。</view>
+      <view class="item">• 如您对本隐私政策或个人信息保护有任何疑问、投诉、举报或权利请求，请通过小程序内「我的 -> 帮助与工单」或联系邮箱 <text class="highlight">{{contactEmail}}</text> 与我们取得联系，我们将在核验身份后于 <text class="highlight">15 个工作日</text>内受理并回复。</view>
+    </view>
+  </view>
+
+  <view class="footer-actions">
+    <button class="btn-primary" bindtap="goToUserAgreement">查看《用户服务协议》</button>
+    <button class="btn-danger-outline" bindtap="goToExportCenter">前往数据导出与账号注销</button>
+    <button class="btn-ghost" bindtap="copyEmail">复制联系邮箱（{{contactEmail}}）</button>
+  </view>
+</view>

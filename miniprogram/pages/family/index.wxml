@@ -1,0 +1,436 @@
+<view class="page {{elderMode ? 'elder-mode' : ''}}">
+  <!-- Hero Intro -->
+  <view class="hero-card">
+    <view class="hero-title">家庭成员与亲情守护</view>
+    <view class="hero-subtitle">一台手机可管理多位家庭成员的血压档案，也可通过分享链接或邀请码让家人随时实时查看血压与用药。</view>
+  </view>
+
+  <view class="privacy-banner" wx:if="{{!privacyConsented}}">
+    <text class="privacy-banner-text">当前为仅浏览模式，同意《用户服务协议》和《隐私政策》后可管理家庭档案与亲情守护。</text>
+    <button size="mini" class="privacy-banner-btn" bindtap="onRequestConsent">去同意</button>
+  </view>
+
+  <view class="status-banner loading" wx:if="{{isLoading}}">正在同步家庭档案...</view>
+  <view class="status-banner error" wx:if="{{loadError}}" bindtap="loadProfiles">{{loadError}}</view>
+
+  <!-- Section 1: Own Managed Profiles -->
+  <view class="section">
+    <view class="section-head">
+      <view>
+        <view class="section-title">我管理的档案（同机切换）</view>
+        <view class="section-sub">点击「切换为此档案」即可录入或查看对应家人的数据</view>
+      </view>
+      <button class="add-member-btn" size="mini" bindtap="openAddProfile">+ 新增家人</button>
+    </view>
+
+    <view class="profile-card {{item.isActive ? 'active-card' : ''}}" wx:for="{{ownProfiles}}" wx:key="id">
+      <view class="profile-top">
+        <view class="profile-name-wrap">
+          <text class="profile-name">{{item.display_name}}</text>
+          <text class="relation-tag" wx:if="{{item.relationLabel}}">{{item.relationLabel}}</text>
+          <text class="age-tag" wx:if="{{item.ageText}}">{{item.ageText}}</text>
+        </view>
+        <view class="active-badge" wx:if="{{item.isActive}}">当前使用中</view>
+      </view>
+
+      <view class="target-strip">
+        <text class="target-text">控压目标：&lt;{{item.target_sys_high}}/{{item.target_dia_high}} mmHg</text>
+        <text class="target-low">预警下限：{{item.target_sys_low}}/{{item.target_dia_low}}</text>
+      </view>
+
+      <view class="conditions-row" wx:if="{{item.conditions.length > 0}}">
+        <text class="condition-chip" wx:for="{{item.conditions}}" wx:key="*this" wx:for-item="cond">{{cond}}</text>
+      </view>
+
+      <view class="today-row">
+        <view class="today-bp">
+          <text class="today-label">最近血压：</text>
+          <text class="today-val">{{item.latestBpText}}</text>
+          <text
+            class="bp-pill"
+            wx:if="{{item.latestBpStatus}}"
+            style="color: {{item.latestBpColor}}; background: {{item.latestBpBg}};"
+          >{{item.latestBpStatus}}</text>
+        </view>
+        <view class="today-meta">
+          <text class="today-pill {{item.today_measured ? 'done' : 'pending'}}">{{item.today_measured ? '今日已测' : '今日未测'}}</text>
+          <text class="med-pill">{{item.medProgressText}}</text>
+        </view>
+      </view>
+
+      <view class="card-actions">
+        <button
+          class="act-btn primary"
+          size="mini"
+          bindtap="switchToProfile"
+          data-id="{{item.id}}"
+          disabled="{{item.isActive}}"
+        >{{item.isActive ? '当前使用中' : '切换为此档案'}}</button>
+        <button class="act-btn ghost" size="mini" bindtap="openEditProfile" data-id="{{item.id}}">编辑档案</button>
+        <button class="act-btn green" size="mini" bindtap="focusInviteForProfile" data-id="{{item.id}}">邀请家人守护</button>
+        <button
+          class="act-btn danger"
+          size="mini"
+          wx:if="{{!item.is_default}}"
+          bindtap="deleteProfile"
+          data-id="{{item.id}}"
+          data-name="{{item.display_name}}"
+        >删除</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- Section 2: Remote Caregiving -->
+  <view class="section" id="care-invite-section">
+    <view class="section-head">
+      <view>
+        <view class="section-title">远程亲情守护</view>
+        <view class="section-sub">分享链接或邀请码给家人，家人导入后即可实时同步数据</view>
+      </view>
+    </view>
+
+    <!-- 2A: Invite Family to Watch My Data -->
+    <view class="care-card">
+      <view class="care-card-title">分享给家人实时查看我的数据</view>
+
+      <view class="share-link-promo">
+        <view class="promo-desc">推荐方式：生成长期有效的分享链接，家人粘贴后即可实时查看您的血压，您可随时在「管理分享链接」中取消。</view>
+        <view class="promo-actions">
+          <button class="act-btn primary flex-1" size="mini" bindtap="goToCreateShareLink">生成长期分享链接</button>
+          <button class="act-btn ghost flex-1" size="mini" bindtap="goToManageShareLinks">管理分享链接</button>
+        </view>
+      </view>
+
+      <view class="divider-label">或使用 6 位亲情邀请码（支持授权协助记录/管药）</view>
+
+      <view class="field-block" wx:if="{{ownProfiles.length > 1}}">
+        <text class="field-label">选择要分享守护的档案</text>
+        <view class="chip-row">
+          <view
+            class="chip {{inviteProfileId === item.id ? 'active' : ''}}"
+            wx:for="{{ownProfiles}}"
+            wx:key="id"
+            bindtap="selectInviteProfile"
+            data-id="{{item.id}}"
+          >{{item.display_name}}</view>
+        </view>
+      </view>
+
+      <view class="field-block">
+        <text class="field-label">选择家人权限（当前档案：{{inviteProfileName || '本人'}}）</text>
+        <view class="chip-row">
+          <view class="chip {{inviteRole === 'viewer' ? 'active' : ''}}" bindtap="onSelectInviteRole" data-role="viewer">仅查看数据</view>
+          <view class="chip {{inviteRole === 'manager' ? 'active' : ''}}" bindtap="onSelectInviteRole" data-role="manager">可协助记录/管药</view>
+        </view>
+      </view>
+
+      <button class="big-btn blue-btn" bindtap="generateCareCode" loading="{{isGeneratingCode}}" disabled="{{isGeneratingCode}}">
+        生成 6 位守护邀请码
+      </button>
+
+      <view class="code-result" wx:if="{{generatedCode}}">
+        <view class="code-digits">
+          <text class="code-box" wx:for="{{generatedCodeChars}}" wx:key="index">{{item}}</text>
+        </view>
+        <view class="code-meta">{{generatedExpiresText}} · 权限：{{inviteRole === 'manager' ? '可协助记录/管药' : '仅查看'}}</view>
+        <view class="code-actions">
+          <button class="big-btn wx-btn" open-type="share">微信转发给家人</button>
+          <button class="big-btn outline-btn" bindtap="copyCareCode">复制邀请码</button>
+        </view>
+      </view>
+
+      <!-- Bound Caregivers List -->
+      <view class="caregivers-box">
+        <view class="sub-head">已绑定的守护家人（{{caregivers.length}}）</view>
+        <view class="empty-inline" wx:if="{{!loadingCaregivers && caregivers.length === 0}}">
+          暂无家人绑定此档案，可生成分享链接或邀请码发送给家人。
+        </view>
+        <view class="caregiver-row" wx:for="{{caregivers}}" wx:key="binding_id">
+          <image class="cg-avatar" src="{{item.avatar_url || '/assets/default-avatar.png'}}" mode="aspectFill"></image>
+          <view class="cg-info">
+            <view class="cg-name">{{item.nickname}}</view>
+            <view class="cg-meta">{{item.roleLabel}} · {{item.sourceLabel}}{{item.createdAtText ? ' · ' + item.createdAtText : ''}}</view>
+          </view>
+          <button
+            class="act-btn danger"
+            size="mini"
+            bindtap="unbindCaregiver"
+            data-binding-id="{{item.binding_id}}"
+            data-label="{{item.nickname}}"
+          >解除绑定</button>
+        </view>
+      </view>
+    </view>
+
+    <!-- 2B: Import Share Link / Bind Family Profile -->
+    <view class="care-card" id="care-bind-section">
+      <view class="care-card-title">导入家人分享数据（实时查看）</view>
+      <view class="care-card-desc">把家人发来的分享链接或 6 位邀请码粘贴到下方（支持整段转发消息），即可加载并实时同步对方血压和服药情况。</view>
+
+      <view class="import-box">
+        <textarea
+          class="import-textarea"
+          auto-height
+          maxlength="500"
+          value="{{importInput}}"
+          bindinput="onImportInput"
+          placeholder="在此长按粘贴家人发来的分享链接，或点下方「从剪贴板粘贴」"
+        />
+        <view class="paste-bar">
+          <button class="paste-btn" size="mini" bindtap="pasteFromClipboard">从剪贴板粘贴</button>
+        </view>
+      </view>
+
+      <view class="preview-banner loading" wx:if="{{isPreviewing}}">正在识别分享链接...</view>
+      <view class="preview-banner ok" wx:elif="{{previewText}}">{{previewText}}</view>
+      <view class="preview-banner err" wx:elif="{{previewError}}">{{previewError}}</view>
+
+      <view class="remark-field">
+        <input
+          class="remark-input-box"
+          type="text"
+          maxlength="20"
+          value="{{importRemark}}"
+          bindinput="onImportRemarkInput"
+          placeholder="给家人写个备注（选填，如：爸爸、妈妈）"
+        />
+      </view>
+
+      <button class="big-btn wx-btn" bindtap="submitImport" loading="{{isImporting}}" disabled="{{isImporting}}">
+        加载并导入家人数据
+      </button>
+    </view>
+
+    <!-- 2C: Cared Profiles List -->
+    <view class="care-card">
+      <view class="care-card-title">我守护的家人（{{caredProfiles.length}}）</view>
+      <view class="empty-inline" wx:if="{{caredProfiles.length === 0}}">
+        还没有导入或绑定的家人档案。让家人在上方生成分享链接发给您，在「导入家人分享数据」粘贴即可实时查看。
+      </view>
+
+      <view class="cared-item {{item.isActive ? 'active-cared' : ''}}" wx:for="{{caredProfiles}}" wx:key="id">
+        <view class="profile-top">
+          <view class="profile-name-wrap">
+            <text class="profile-name">{{item.display_name}}</text>
+            <text class="role-tag {{item.role === 'manager' ? 'mgr' : ''}}">{{item.roleLabel}}</text>
+            <text class="source-tag" wx:if="{{item.sourceLabel}}">{{item.sourceLabel}}</text>
+          </view>
+          <text class="today-pill {{item.today_measured ? 'done' : 'pending'}}">{{item.today_measured ? '今日已测' : '今日未测'}}</text>
+        </view>
+
+        <view class="target-strip">
+          <text class="target-text">目标 &lt;{{item.target_sys_high}}/{{item.target_dia_high}} mmHg</text>
+          <text class="med-pill">{{item.medProgressText}}</text>
+        </view>
+
+        <view class="today-bp">
+          <text class="today-label">最新血压：</text>
+          <text class="today-val">{{item.latestBpText}}</text>
+          <text
+            class="bp-pill"
+            wx:if="{{item.latestBpStatus}}"
+            style="color: {{item.latestBpColor}}; background: {{item.latestBpBg}};"
+          >{{item.latestBpStatus}}</text>
+        </view>
+        <view class="latest-time" wx:if="{{item.latestBpTime}}">测量时间：{{item.latestBpTime}}</view>
+
+        <view class="cared-actions">
+          <button class="big-btn blue-btn flex-1" bindtap="viewCaredTrend" data-id="{{item.id}}">查看趋势</button>
+          <button class="big-btn wx-btn flex-1" bindtap="openCaredReport" data-id="{{item.id}}">生成复诊报告</button>
+        </view>
+        <view class="cared-sub-actions">
+          <button
+            class="act-btn ghost"
+            size="mini"
+            wx:if="{{item.role === 'manager'}}"
+            bindtap="openCaredRecord"
+            data-id="{{item.id}}"
+          >协助记录血压</button>
+          <button
+            class="act-btn ghost"
+            size="mini"
+            wx:if="{{item.binding_id}}"
+            bindtap="editCareRemark"
+            data-binding-id="{{item.binding_id}}"
+            data-remark="{{item.remark}}"
+            data-name="{{item.display_name}}"
+          >改备注</button>
+          <button
+            class="act-btn danger"
+            size="mini"
+            wx:if="{{item.binding_id}}"
+            bindtap="unbindCaregiver"
+            data-binding-id="{{item.binding_id}}"
+            data-label="{{item.display_name}}"
+          >解除守护</button>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- Add / Edit Profile Modal -->
+  <view class="modal-mask" wx:if="{{showProfileModal}}" bindtap="closeProfileModal">
+    <view class="modal-panel" catchtap="noop">
+      <view class="modal-header">
+        <text class="modal-title">{{isEditing ? '编辑成员与控压目标' : '新增家庭成员档案'}}</text>
+        <text class="modal-close" bindtap="closeProfileModal">✕</text>
+      </view>
+
+      <scroll-view scroll-y class="modal-body">
+        <view class="field-block">
+          <text class="field-label">关系（选填，可点选或自定义）</text>
+          <view class="chip-row">
+            <view
+              class="chip {{form.relation === item ? 'active' : ''}}"
+              wx:for="{{relationPresets}}"
+              wx:key="*this"
+              bindtap="onSelectRelation"
+              data-label="{{item}}"
+            >{{item}}</view>
+          </view>
+          <input
+            class="native-input relation-input"
+            type="text"
+            maxlength="12"
+            value="{{form.relation}}"
+            data-field="relation"
+            bindinput="onFormInput"
+            placeholder="也可自定义输入，如：伴侣、女儿、外婆、朋友"
+          />
+        </view>
+
+        <view class="field-block">
+          <text class="field-label">称呼 *</text>
+          <input
+            class="native-input"
+            type="text"
+            maxlength="20"
+            value="{{form.display_name}}"
+            data-field="display_name"
+            bindinput="onFormInput"
+            placeholder="如：妈妈、伴侣、孩子或姓名/昵称"
+          />
+        </view>
+
+        <view class="field-block">
+          <text class="field-label">出生年份（选填，用于推荐控压目标）</text>
+          <input
+            class="native-input"
+            type="number"
+            maxlength="4"
+            value="{{form.birth_year}}"
+            data-field="birth_year"
+            bindinput="onFormInput"
+            placeholder="如：1975"
+          />
+        </view>
+
+        <view class="field-block">
+          <text class="field-label">合并慢病情况（可多选）</text>
+          <view class="chip-row">
+            <view
+              class="chip {{conditionSelectedMap[item] ? 'active' : ''}}"
+              wx:for="{{conditionOptions}}"
+              wx:key="*this"
+              bindtap="onToggleCondition"
+              data-name="{{item}}"
+            >{{item}}</view>
+          </view>
+        </view>
+
+        <view class="field-block">
+          <text class="field-label">个性化控压目标一键预设</text>
+          <view class="chip-row">
+            <view
+              class="preset-chip"
+              wx:for="{{targetPresets}}"
+              wx:key="key"
+              bindtap="applyTargetPreset"
+              data-key="{{item.key}}"
+            >{{item.label}}</view>
+          </view>
+        </view>
+
+        <view class="target-grid">
+          <view class="target-input-box">
+            <text class="field-label">高压上限</text>
+            <input
+              class="native-input num-input"
+              type="number"
+              maxlength="3"
+              value="{{form.target_sys_high}}"
+              data-field="target_sys_high"
+              bindinput="onFormInput"
+              placeholder="135"
+            />
+          </view>
+          <view class="target-input-box">
+            <text class="field-label">低压上限</text>
+            <input
+              class="native-input num-input"
+              type="number"
+              maxlength="3"
+              value="{{form.target_dia_high}}"
+              data-field="target_dia_high"
+              bindinput="onFormInput"
+              placeholder="85"
+            />
+          </view>
+          <view class="target-input-box">
+            <text class="field-label">高压预警下限</text>
+            <input
+              class="native-input num-input"
+              type="number"
+              maxlength="3"
+              value="{{form.target_sys_low}}"
+              data-field="target_sys_low"
+              bindinput="onFormInput"
+              placeholder="90"
+            />
+          </view>
+          <view class="target-input-box">
+            <text class="field-label">低压预警下限</text>
+            <input
+              class="native-input num-input"
+              type="number"
+              maxlength="3"
+              value="{{form.target_dia_low}}"
+              data-field="target_dia_low"
+              bindinput="onFormInput"
+              placeholder="60"
+            />
+          </view>
+        </view>
+
+        <view class="field-block">
+          <text class="field-label">紧急联系人电话（选填，危急值一键呼叫）</text>
+          <input
+            class="native-input"
+            type="number"
+            maxlength="20"
+            value="{{form.emergency_phone}}"
+            data-field="emergency_phone"
+            bindinput="onFormInput"
+            placeholder="请输入紧急联系人手机号"
+          />
+        </view>
+
+        <view class="modal-privacy-note">
+          成员称呼、出生年份、合并慢病及选填的紧急联系人电话仅用于建立家庭档案、推荐控压目标及危急值快捷拨号。保存即表示您已阅读并同意
+          <text class="modal-privacy-link" bindtap="openUserAgreement">《用户服务协议》</text>
+          和
+          <text class="modal-privacy-link" bindtap="openPrivacyPolicy">《隐私政策》</text>。
+        </view>
+      </scroll-view>
+
+      <view class="modal-footer">
+        <button class="big-btn outline-btn flex-1" bindtap="closeProfileModal">取消</button>
+        <button class="big-btn blue-btn flex-1" bindtap="saveProfile" loading="{{isSavingProfile}}" disabled="{{isSavingProfile}}">
+          保存档案
+        </button>
+      </view>
+    </view>
+  </view>
+
+  <privacy-consent-modal bind:agreed="onPrivacyAgreed" />
+</view>

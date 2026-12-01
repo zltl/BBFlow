@@ -1,0 +1,170 @@
+.consent-mask {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 9999;
+  background: rgba(15, 23, 42, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32rpx;
+  box-sizing: border-box;
+}
+
+.consent-dialog {
+  width: 100%;
+  max-width: 670rpx;
+  background: #ffffff;
+  border-radius: 28rpx;
+  padding: 32rpx 28rpx 28rpx;
+  box-shadow: 0 20rpx 48rpx rgba(15, 23, 42, 0.25);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+.consent-header {
+  margin-bottom: 18rpx;
+}
+
+.consent-title {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #111827;
+  text-align: center;
+}
+
+.consent-context {
+  margin-top: 12rpx;
+  font-size: 26rpx;
+  color: #1668dc;
+  background: #eff6ff;
+  border: 2rpx solid #bfdbfe;
+  border-radius: 14rpx;
+  padding: 14rpx 18rpx;
+  line-height: 1.55;
+}
+
+.consent-body {
+  max-height: 440rpx;
+  background: #f8fafc;
+  border: 2rpx solid #e2e8f0;
+  border-radius: 16rpx;
+  padding: 18rpx 20rpx;
+  box-sizing: border-box;
+}
+
+.consent-lead {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #111827;
+  margin-bottom: 12rpx;
+  line-height: 1.6;
+}
+
+.consent-bullet {
+  font-size: 25rpx;
+  line-height: 1.65;
+  color: #374151;
+  margin-bottom: 12rpx;
+}
+
+.consent-bullet:last-child {
+  margin-bottom: 0;
+}
+
+.bullet-title {
+  font-weight: 700;
+  color: #111827;
+}
+
+.bullet-desc {
+  color: #374151;
+}
+
+.consent-links-box {
+  margin-top: 18rpx;
+  padding: 14rpx 16rpx;
+  background: #f0fdf4;
+  border: 2rpx solid #bbf7d0;
+  border-radius: 14rpx;
+}
+
+.consent-links-tip {
+  font-size: 24rpx;
+  color: #374151;
+  margin-bottom: 6rpx;
+}
+
+.consent-links-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10rpx 16rpx;
+  align-items: center;
+}
+
+.consent-link {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #1677ff;
+  text-decoration: underline;
+}
+
+.consent-actions {
+  margin-top: 22rpx;
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.consent-disagree-btn,
+.consent-agree-btn {
+  width: auto !important;
+  flex: 1;
+  min-width: 0;
+  min-height: 86rpx;
+  border-radius: 999rpx;
+  font-size: 28rpx;
+  font-weight: 700;
+  padding: 0 18rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+}
+
+.consent-disagree-btn {
+  background: #f1f5f9;
+  color: #475569;
+  border: 2rpx solid #cbd5e1;
+}
+
+.consent-agree-btn {
+  background: #07c160;
+  color: #ffffff;
+}
+
+/* Elder Large-Font Mode */
+.elder-mode .consent-title {
+  font-size: 42rpx;
+}
+
+.elder-mode .consent-context,
+.elder-mode .consent-lead,
+.elder-mode .consent-bullet,
+.elder-mode .consent-link {
+  font-size: 32rpx;
+  line-height: 1.7;
+}
+
+.elder-mode .consent-links-tip {
+  font-size: 28rpx;
+}
+
+.elder-mode .consent-disagree-btn,
+.elder-mode .consent-agree-btn {
+  min-height: 98rpx !important;
+  font-size: 32rpx !important;
+}

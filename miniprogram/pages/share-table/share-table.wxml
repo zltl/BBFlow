@@ -1,30 +1,48 @@
-<view class="container">
-  <view class="header">
-    <text class="title">血压记录表 (A4)</text>
-    <text class="subtitle">生成标准表格，方便打印就医</text>
+<view class="container {{elderMode ? 'elder-mode' : ''}}">
+  <view class="privacy-banner" wx:if="{{!privacyConsented}}">
+    <text class="privacy-banner-text">当前为仅浏览模式，同意《用户服务协议》和《隐私政策》后可生成与保存复诊报告。</text>
+    <button size="mini" class="privacy-banner-btn" bindtap="onRequestConsent">去同意</button>
   </view>
 
+  <view class="header">
+    <view class="header-top">
+      <text class="title">{{activeProfileName}} · 门诊复诊一页纸 (A4)</text>
+      <view class="switch-btn" bindtap="onSwitchProfileTap">切换档案</view>
+    </view>
+    <text class="subtitle">含近30天血压汇总、在服药物依从率与早中晚明细 · 目标 {{targetLabel}}</text>
+  </view>
+
+  <view class="error-banner" wx:if="{{loadError}}" bindtap="loadData">{{loadError}}</view>
+
   <view class="preview-scroll">
-    <view class="preview-area">
-      <canvas type="2d" id="a4Canvas" class="a4-canvas" style="width: {{canvasWidth}}px; height: {{canvasHeight}}px;"></canvas>
+    <view class="preview-area" bindtap="previewCanvasImage">
+      <canvas
+        type="2d"
+        id="a4Canvas"
+        class="a4-canvas"
+        style="width: {{canvasWidth}}px; height: {{canvasHeight}}px;"
+      ></canvas>
     </view>
   </view>
+  <view class="zoom-tip">点击报告图片可全屏放大，方便复诊时直接展示给医生</view>
 
   <view class="action-area">
     <view class="btn-row">
       <button class="action-btn save" bindtap="onSaveImage">
         <text class="btn-icon">💾</text>
-        <text>保存图片</text>
+        <text>保存相册</text>
       </button>
       <button class="action-btn share" bindtap="onShareImage">
         <text class="btn-icon">📤</text>
-        <text>分享</text>
+        <text>发给医生/家人</text>
       </button>
       <button class="action-btn print" bindtap="onPrint">
         <text class="btn-icon">🖨️</text>
-        <text>打印</text>
+        <text>打印指引</text>
       </button>
     </view>
-    <view class="tips">提示：图片为A4比例，可直接打印</view>
+    <view class="tips">标准 A4 高清比例，支持直接保存打印</view>
   </view>
+
+  <privacy-consent-modal bind:agreed="onPrivacyAgreed" />
 </view>

@@ -1,0 +1,65 @@
+<view class="legal-page {{elderMode ? 'elder-mode' : ''}}">
+  <view class="header-card">
+    <view class="doc-title">安压宝用户服务协议</view>
+    <view class="doc-meta">版本号：{{version}} · 更新与生效日期：{{updatedDate}}</view>
+    <view class="doc-intro">
+      欢迎使用「安压宝」微信小程序！请您在使用前仔细阅读并充分理解本《用户服务协议》（以下简称“本协议”）及配套《隐私政策》的各项条款，特别是免除或限制责任条款与个人信息处理说明。您点击“同意”或实际使用本小程序对应服务，即视为您已阅读并同意受本协议约束。
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="title">1. 协议范围与服务性质</view>
+    <view class="content">
+      <view class="item">• 本小程序「安压宝」由个人开发者依法合规运营与维护，系一款面向个人及家庭的<text class="highlight">免费公益健康记录与管理工具</text>，所有核心功能均对用户免费开放，不含会员收费或商业广告推送。</view>
+      <view class="item">• 本协议适用于您通过微信客户端访问、浏览及使用「安压宝」提供的全部功能与服务。</view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="title">2. 服务内容与使用规范</view>
+    <view class="content">
+      <view class="item">• 本小程序主要提供：日常血压（收缩压/舒张压）与心率记录、拍照识别血压计屏幕数字（OCR）、血压趋势图表与阶段分析、门诊复诊报告生成与保存、降压药清单与每日服药打卡及订阅提醒、家庭成员健康档案管理与亲情守护分享、个人数据导出（JSON/CSV）以及建议反馈与帮助工单服务。</view>
+      <view class="item">• 您应保证在使用本小程序时提供的信息合法、真实、准确，不得利用本小程序从事任何违法违规、侵犯他人合法权益或干扰服务正常运行（如恶意刷接口、上传非血压计违规图片等）的行为。</view>
+    </view>
+  </view>
+
+  <view class="section warn-section">
+    <view class="title warn-title">3. 非医疗免责声明（重要提示）</view>
+    <view class="content">
+      <view class="item">• 「安压宝」<text class="warn-highlight">仅作为日常健康记录与自我管理辅助工具，不提供任何医疗诊断、疾病治疗、处方开具或用药指导服务</text>。</view>
+      <view class="item">• 小程序内展示的血压分级评估、脉压差提示、控压目标参考、健康洞察及复诊统计表格均基于常见科普标准或您自行设定的目标生成，仅供参考，<text class="warn-highlight">不能替代执业医师的面对面诊断与专业医疗建议</text>。</view>
+      <view class="item">• 如您或家人测得危急高血压（例如 ≥180/110 mmHg）、明显偏低血压（例如 &lt;90/60 mmHg）或伴有头晕、胸痛、呼吸困难、肢体麻木等不适症状，请立即静休复测、及时前往医院就诊或直接拨打 120 急救电话，切勿仅凭小程序显示结果自行增减或停用降压药物。</view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="title">4. 账号标识与数据管理</view>
+    <view class="content">
+      <view class="item">• 在您阅读并同意《用户服务协议》与《隐私政策》后，小程序将通过微信登录获取您的微信匿名用户标识（OpenID）用于建立账号关联及多端云端数据同步。您可点击「暂不同意（仅浏览）」先浏览静态指南与协议页面，未同意前小程序不会收集您的 OpenID 或个人健康数据。</view>
+      <view class="item">• 您对自己在小程序中记录的数据享有充分控制权：可随时在「我的 -> 数据导出与备份」中导出 JSON 或 CSV 格式记录备份；也可在同一页面点击「删除我的账号与全部数据」一键永久注销账号并清空云端全部记录，或随时在「我的 -> 协议与隐私管理」中撤回隐私授权。</view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="title">5. 家庭共享与亲情守护责任</view>
+    <view class="content">
+      <view class="item">• 当您替父母、配偶或其他家庭成员建立健康档案、协助记录血压或设置紧急联系人电话时，应事先征得相关家庭成员的知情与同意。</view>
+      <view class="item">• 当您主动生成「分享链接」或「6位亲情邀请码」并发给家人时，请审慎核对接收对象身份与权限（“仅查看”或“可协助记录/管药”）。您可随时在「分享管理」或「家庭成员与亲情守护」页面一键取消链接或解除绑定，取消/解绑后对方将立即停止访问相关数据。</view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="title">6. 知识产权、服务变更与联系方式</view>
+    <view class="content">
+      <view class="item">• 本小程序的界面设计、文字内容、程序代码及相关标识的知识产权归开发者依法享有，未经许可不得擅自复制、反向工程或用于商业用途。</view>
+      <view class="item">• 因系统维护、网络故障或不可抗力导致服务中断或数据同步延迟的，开发者将尽力尽快恢复；在无网络环境下，您记录的新血压数据可暂存于手机本地并在恢复联网且授权同意后自动同步。</view>
+      <view class="item">• 开发者有权根据法律法规变化或功能迭代修订本协议，并在小程序内更新版本号与显著提示。如涉及收集个人信息范围或用途发生重大变更，将重新征求您的明示同意。</view>
+      <view class="item">• 本协议适用中华人民共和国法律。如您对本协议有任何疑问、建议或投诉，可通过小程序「我的 -> 帮助与工单」或发送邮件至 <text class="highlight">{{contactEmail}}</text> 与开发者联系。</view>
+    </view>
+  </view>
+
+  <view class="footer-actions">
+    <button class="btn-primary" bindtap="goToPrivacyPolicy">查看《隐私政策》</button>
+    <button class="btn-ghost" bindtap="copyEmail">复制联系邮箱（{{contactEmail}}）</button>
+  </view>
+</view>

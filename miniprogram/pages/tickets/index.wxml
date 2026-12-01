@@ -1,13 +1,30 @@
-<view class="page">
+<view class="page {{elderMode ? 'elder-mode' : ''}}">
+  <view class="privacy-banner" wx:if="{{!privacyConsented}}">
+    <text class="privacy-banner-text">当前为仅浏览模式，同意《用户服务协议》和《隐私政策》后可提交与查看工单。</text>
+    <button size="mini" class="privacy-banner-btn" bindtap="onRequestConsent">去同意</button>
+  </view>
+
   <view class="hero-card">
     <view class="hero-title">工单中心</view>
-    <view class="hero-subtitle">提交功能问题、导出需求或支付相关问题，后续可在这里继续追踪和回复。</view>
+    <view class="hero-subtitle">提交功能问题、识别反馈或使用建议，后续可在这里继续追踪和回复。</view>
   </view>
 
   <view class="composer-card">
     <view class="section-title">新建工单</view>
     <input class="input" placeholder="问题主题，例如：OCR 识别结果有误" value="{{subject}}" bindinput="onSubjectInput" />
     <textarea class="textarea" placeholder="请尽量描述问题场景、时间和希望得到的帮助" value="{{content}}" bindinput="onContentInput"></textarea>
+    <view class="consent-check-row" bindtap="toggleTicketAgreed">
+      <view class="consent-checkbox {{ticketAgreed ? 'checked' : ''}}">
+        <text wx:if="{{ticketAgreed}}">✓</text>
+      </view>
+      <view class="consent-check-text">
+        我已阅读并同意
+        <text class="consent-inline-link" catchtap="openUserAgreement">《用户服务协议》</text>
+        和
+        <text class="consent-inline-link" catchtap="openPrivacyPolicy">《隐私政策》</text>
+        ，知悉工单内容仅用于问题排查与回复
+      </view>
+    </view>
     <button class="primary-btn" bindtap="createTicket">提交工单</button>
   </view>
 
@@ -26,4 +43,6 @@
       <view class="ticket-link">查看详情 ›</view>
     </view>
   </view>
+
+  <privacy-consent-modal bind:agreed="onPrivacyAgreed" />
 </view>

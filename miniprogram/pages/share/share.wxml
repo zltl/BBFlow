@@ -1,47 +1,83 @@
-<view class="page">
-  <view class="hero-card">
-    <view class="hero-title">数据中心</view>
-    <view class="hero-subtitle">集中处理分享、导出和会员相关操作，不再分散在多个入口里。</view>
+<view class="page {{elderMode ? 'elder-mode' : ''}}">
+  <view class="privacy-banner" wx:if="{{!privacyConsented}}">
+    <text class="privacy-banner-text">当前为仅浏览模式，同意《用户服务协议》和《隐私政策》后可同步家庭档案与生成报告。</text>
+    <button size="mini" class="privacy-banner-btn" bindtap="onRequestConsent">去同意</button>
   </view>
 
-  <view class="status-banner loading" wx:if="{{isLoading}}">正在加载分享概况...</view>
+  <!-- Active Profile Summary Card -->
+  <view class="profile-summary-card" bindtap="onSwitchProfileTap">
+    <view class="profile-summary-left">
+      <view class="profile-label">当前报告档案</view>
+      <view class="profile-title-row">
+        <text class="profile-name">{{activeProfileName}}</text>
+        <text class="profile-role">{{activeProfileRoleText}}</text>
+      </view>
+      <view class="profile-target">控压目标：{{targetLabel}}</view>
+    </view>
+    <view class="switch-chip">切换档案 ›</view>
+  </view>
+
+  <!-- Family & Remote Caregiving Featured Entry -->
+  <view class="family-entry-card" bindtap="goToFamily">
+    <view class="family-entry-icon">👨‍👩‍👧</view>
+    <view class="family-entry-body">
+      <view class="family-entry-title">家庭成员与亲情守护</view>
+      <view class="family-entry-desc">已管理 {{ownCount}} 份家庭档案 · 守护 {{caredCount}} 位家人</view>
+      <view class="family-entry-sub">同机切换家庭档案 · 微信发邀请码让家人远程守护</view>
+    </view>
+    <text class="entry-arrow">›</text>
+  </view>
+
+  <view class="status-banner loading" wx:if="{{isLoading}}">正在同步报告与分享概况...</view>
   <view class="status-banner error" wx:if="{{loadError}}" bindtap="loadSummary">{{loadError}}</view>
 
-  <view class="action-grid">
-    <view class="action-card" bindtap="goToShareReport">
-      <text class="action-icon">🖼️</text>
-      <text class="action-title">生成分享图片</text>
-      <text class="action-desc">适合发给家人或医生</text>
+  <!-- Featured Clinic Report Banner -->
+  <view class="clinic-banner" bindtap="goToShareReport">
+    <text class="clinic-icon">🏥</text>
+    <view class="clinic-body">
+      <text class="action-title">门诊复诊一页纸报告</text>
+      <text class="action-desc">近30天血压+用药A4报告，直接给医生看或打印</text>
     </view>
+    <text class="clinic-arrow">›</text>
+  </view>
+
+  <!-- 4 Core Action Cards -->
+  <view class="action-grid">
     <view class="action-card" bindtap="goToCreateLink">
       <text class="action-icon">🔗</text>
-      <text class="action-title">新建分享链接</text>
-      <text class="action-desc">生成可查看数据的链接</text>
+      <text class="action-title">生成分享链接</text>
+      <text class="action-desc">长期有效 · 可写备注实时同步给家人</text>
+    </view>
+    <view class="action-card featured-import" bindtap="goToImportShare">
+      <text class="action-icon">📥</text>
+      <text class="action-title">导入家人分享</text>
+      <text class="action-desc">粘贴链接或自动读取剪贴板，实时看数据</text>
     </view>
     <view class="action-card" bindtap="goToManageLinks">
       <text class="action-icon">🛡️</text>
       <text class="action-title">管理分享链接</text>
-      <text class="action-desc">查看访问次数并撤销</text>
+      <text class="action-desc">查看/改备注，随时一键取消分享</text>
     </view>
     <view class="action-card" bindtap="goToExportCenter">
       <text class="action-icon">📦</text>
-      <text class="action-title">导出数据</text>
-      <text class="action-desc">下载 JSON / CSV 备份</text>
+      <text class="action-title">导出数据备份</text>
+      <text class="action-desc">下载 JSON / CSV 原始数据</text>
     </view>
   </view>
 
+  <!-- Share Link Summary Stats -->
   <view class="stats-grid">
     <view class="stat-card">
       <text class="stat-value">{{summary.total}}</text>
       <text class="stat-label">全部链接</text>
     </view>
     <view class="stat-card">
-      <text class="stat-value">{{summary.active}}</text>
+      <text class="stat-value active-num">{{summary.active}}</text>
       <text class="stat-label">生效中</text>
     </view>
     <view class="stat-card">
       <text class="stat-value">{{summary.revoked}}</text>
-      <text class="stat-label">已撤销</text>
+      <text class="stat-label">已取消</text>
     </view>
     <view class="stat-card">
       <text class="stat-value">{{summary.access}}</text>
@@ -51,15 +87,11 @@
 
   <view class="card" wx:if="{{recentLinks.length > 0}}">
     <view class="section-title">最近创建的分享链接</view>
-    <view class="link-item" wx:for="{{recentLinks}}" wx:key="token">
-      <view class="link-token">{{item.token}}</view>
-      <view class="link-meta">状态：{{item.statusLabel}} · 过期：{{item.expiresAtText}} · 访问 {{item.access_count}} 次</view>
+    <view class="link-item" wx:for="{{recentLinks}}" wx:key="token" bindtap="goToManageLinks">
+      <view class="link-token">{{item.displayTitle}}</view>
+      <view class="link-meta">状态：{{item.statusLabel}} · 访问 {{item.access_count}} 次{{item.imported_count > 0 ? (' · 已导入 ' + item.imported_count + ' 人') : ''}}</view>
     </view>
   </view>
 
-  <view class="card membership-card">
-    <view class="section-title">会员与权益</view>
-    <view class="section-desc">查看套餐、订阅状态和订单历史；支持微信支付开通会员权益。</view>
-    <button class="primary-btn" bindtap="goToSubscription">打开会员中心</button>
-  </view>
+  <privacy-consent-modal bind:agreed="onPrivacyAgreed" />
 </view>

@@ -1,77 +1,99 @@
-<view class="container">
+<view class="container {{elderMode ? 'elder-mode' : ''}}">
+  <view class="privacy-banner" wx:if="{{!privacyConsented}}">
+    <text class="privacy-banner-text">当前为仅浏览模式，同意《用户服务协议》和《隐私政策》后可查看与管理历史血压记录。</text>
+    <button size="mini" class="privacy-banner-btn" bindtap="onRequestConsent">去同意</button>
+  </view>
+
+  <!-- Active Profile Banner -->
+  <view class="profile-bar" bindtap="onSwitchProfileTap">
+    <view class="profile-info">
+      <text class="profile-name">{{activeProfileName}}</text>
+      <text class="role-badge" wx:if="{{activeProfileRoleText}}">{{activeProfileRoleText}}</text>
+      <text class="target-badge">目标 {{targetLabel}}</text>
+    </view>
+    <text class="switch-link">切换 ›</text>
+  </view>
+
+  <!-- Filter & Merge Controls -->
   <view class="header">
-    <picker mode="date" fields="month" value="{{filterDate}}" bindchange="onDateFilterChange">
-      <view class="filter-btn">
-        {{filterDate || '全部日期'}} <text class="arrow">▼</text>
-      </view>
-    </picker>
+    <view class="filter-group">
+      <picker mode="date" fields="month" value="{{filterDate}}" bindchange="onDateFilterChange">
+        <view class="filter-btn">
+          {{filterDate || '全部日期'}} <text class="arrow">▼</text>
+        </view>
+      </picker>
+      <view class="clear-pill" wx:if="{{filterDate}}" bindtap="clearDateFilter">全部日期 ✕</view>
+    </view>
     <view class="auto-avg-switch" bindtap="toggleAutoAverage">
-      <text class="switch-label">自动均值</text>
+      <text class="switch-label">同次合并(15分钟)</text>
       <view class="switch-icon {{autoAverage ? 'active' : ''}}">
         <view class="switch-circle"></view>
       </view>
     </view>
   </view>
 
+  <view class="error-banner" wx:if="{{loadError}}" bindtap="loadRecords">{{loadError}}</view>
+
   <scroll-view scroll-y class="records-container" bindscrolltolower="onReachBottom">
-    <block wx:if="{{records.length === 0 && !isLoading}}">
+    <block wx:if="{{records.length === 0 && !isLoading && !loadError}}">
       <view class="empty-state">
         <text class="empty-icon">📋</text>
-        <text class="empty-text">暂无记录</text>
-        <button class="add-btn" bindtap="goToRecord">开始记录</button>
+        <text class="empty-text">{{filterDate ? '该月份暂无记录' : '暂无记录'}}</text>
+        <button class="add-btn" wx:if="{{filterDate}}" bindtap="clearDateFilter">查看全部日期</button>
+        <button class="add-btn" wx:elif="{{!isReadOnlyProfile}}" bindtap="goToRecord">开始记录</button>
       </view>
     </block>
     <block wx:else>
-      <view class="date-group" wx:for="{{records}}" wx:key="date">
-        <view class="date-header">{{item.date}}</view>
+      <view class="date-group" wx:for="{{records}}" wx:key="dateKey">
+        <view class="date-header">{{item.dateLabel}}（{{item.dateKey}}）</view>
         <view class="record-list">
-          <view class="record-card" wx:for="{{item.records}}" wx:key="id" wx:for-item="record" bindtap="showDetail" data-item="{{record}}">
+          <view
+            class="record-card"
+            wx:for="{{item.records}}"
+            wx:key="id"
+            wx:for-item="record"
+            bindtap="showDetail"
+            data-item="{{record}}"
+          >
             <view class="card-main">
-              <!-- Top Row: Time & Tags -->
               <view class="card-top">
                 <view class="time-tag-group">
                   <text class="time">{{record.timeStr}}</text>
+                  <text class="period-tag">{{record.periodLabel}}</text>
                   <text class="period-tag" wx:if="{{record.tags && record.tags.length > 0}}">{{record.tags[0]}}</text>
-                  <text class="merged-badge" wx:if="{{record._mergedCount > 1}}">平均({{record._mergedCount}})</text>
-                </view>
-                <view class="warning-group" wx:if="{{record.hypertensionLevel.level >= 2}}">
-                    <text class="warning-text" wx:if="{{record.hypertensionLevel.detail}}">{{record.hypertensionLevel.detail}}</text>
-                    <view class="warning-icon">⚠️</view>
+                  <text class="merged-badge" wx:if="{{record._mergedCount > 1}}">15分均值({{record._mergedCount}})</text>
                 </view>
               </view>
 
-              <!-- Middle Row: BP & Status -->
               <view class="card-middle">
                 <view class="bp-section">
                   <text class="bp-value">{{record.systolic}}/{{record.diastolic}}</text>
-                  <!-- Unit removed as requested -->
                 </view>
                 <view class="status-section">
-                  <view class="status-badge" style="background-color: {{record.hypertensionLevel.color}}20; color: {{record.hypertensionLevel.color}}">
-                    {{record.hypertensionLevel.text}}
-                  </view>
+                  <view
+                    class="status-badge"
+                    style="background-color: {{record.hypertensionLevel.bgColor}}; color: {{record.hypertensionLevel.color}}"
+                  >{{record.hypertensionLevel.text}}</view>
                   <view class="hr-item">
-                    <text class="hr-value">{{record.heartRate}}</text>
+                    <text class="hr-value">{{record.heartRateText}}</text>
                     <text class="hr-icon">❤️</text>
                   </view>
                 </view>
               </view>
 
-              <!-- Bottom Row: Notes (if any) -->
               <view class="card-bottom" wx:if="{{record.note}}">
                 <text class="note-icon">📝</text>
                 <text class="note-text">{{record.note}}</text>
               </view>
             </view>
 
-            <!-- Right Arrow -->
             <view class="card-arrow">
               <text class="arrow-icon">›</text>
             </view>
           </view>
         </view>
       </view>
-      
+
       <view class="loading-footer" wx:if="{{isLoading}}">
         <text>加载中...</text>
       </view>
@@ -80,4 +102,6 @@
       </view>
     </block>
   </scroll-view>
+
+  <privacy-consent-modal bind:agreed="onPrivacyAgreed" />
 </view>

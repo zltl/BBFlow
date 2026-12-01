@@ -1,4 +1,5 @@
 import { buildApiUrl } from '../config';
+import { hasPrivacyConsent } from './privacy';
 
 interface UploadOptions {
   url: string;
@@ -21,6 +22,14 @@ const normalizeError = (statusCode: number, body: any) => {
 };
 
 export const uploadFile = <T>(options: UploadOptions): Promise<T> => {
+  if (!options.skipAuth && !hasPrivacyConsent()) {
+    return Promise.reject({
+      statusCode: 0,
+      code: 'PRIVACY_CONSENT_REQUIRED',
+      message: '请先阅读并同意《用户服务协议》和《隐私政策》',
+    });
+  }
+
   const token = wx.getStorageSync('token');
   const header = {
     ...options.header,

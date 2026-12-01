@@ -1,5 +1,12 @@
 import { API_ENDPOINTS } from '../../config';
-import { request } from '../../utils/request';
+import {
+  hasPrivacyConsent,
+  openPrivacyPolicy,
+  openUserAgreement,
+  requestPrivacyConsent,
+} from '../../utils/privacy';
+import { ensureLogin, request } from '../../utils/request';
+import { isElderMode } from '../../utils/theme';
 
 interface TicketItem {
   id: number;
@@ -14,6 +21,9 @@ interface TicketItem {
 
 Page({
   data: {
+    elderMode: false,
+    privacyConsented: false,
+    ticketAgreed: false,
     isLoading: false,
     subject: '',
     content: '',
@@ -21,12 +31,50 @@ Page({
   },
 
   onShow() {
+    const consented = hasPrivacyConsent();
+    this.setData({
+      elderMode: isElderMode(),
+      privacyConsented: consented,
+    });
+    if (consented) {
+      this.loadTickets();
+    }
+  },
+
+  openUserAgreement() {
+    openUserAgreement();
+  },
+
+  openPrivacyPolicy() {
+    openPrivacyPolicy();
+  },
+
+  toggleTicketAgreed() {
+    this.setData({ ticketAgreed: !this.data.ticketAgreed });
+  },
+
+  async onRequestConsent() {
+    const agreed = await requestPrivacyConsent('提交与查看帮助工单');
+    if (agreed) {
+      await this.onPrivacyAgreed();
+    }
+  },
+
+  async onPrivacyAgreed() {
+    this.setData({ privacyConsented: true });
+    if (!wx.getStorageSync('token')) {
+      await ensureLogin();
+    }
     this.loadTickets();
   },
 
   async loadTickets() {
+    if (!hasPrivacyConsent()) return;
     this.setData({ isLoading: true });
     try {
+      if (!wx.getStorageSync('token')) {
+        await ensureLogin();
+      }
       const res = await request<{ data: TicketItem[] }>({
         url: API_ENDPOINTS.TICKETS,
         method: 'GET',
@@ -62,6 +110,27 @@ Page({
       wx.showToast({ title: '请填写主题和问题描述', icon: 'none' });
       return;
     }
+    if (!this.data.ticketAgreed) {
+      wx.showModal({
+        title: '请先同意协议',
+        content: '提交工单前，请先阅读并勾选同意《用户服务协议》和《隐私政策》。',
+        showCancel: false,
+        confirmText: '我知道了',
+      });
+      return;
+    }
+    if (!hasPrivacyConsent()) {
+      const agreed = await requestPrivacyConsent('提交帮助工单');
+      if (!agreed) return;
+      this.setData({ privacyConsented: true });
+    }
+    if (!wx.getStorageSync('token')) {
+      const token = await ensureLogin();
+      if (!token) {
+        wx.showToast({ title: '登录不可用，请检查网络后重试', icon: 'none' });
+        return;
+      }
+    }
 
     try {
       await request({
@@ -70,7 +139,7 @@ Page({
         data: { subject, content },
       });
       wx.showToast({ title: '工单已提交', icon: 'success' });
-      this.setData({ subject: '', content: '' });
+      this.setData({ subject: '', content: '', ticketAgreed: false });
       this.loadTickets();
     } catch (error) {
       console.error('Failed to create ticket', error);

@@ -10,13 +10,19 @@
     "pages/export-center/index",
     "pages/viewer/viewer",
     "pages/medications/index",
-    "pages/subscription/index",
+    "pages/family/index",
     "pages/tickets/index",
     "pages/tickets/detail",
     "pages/guide/guide",
+    "pages/legal/user-agreement/index",
+    "pages/legal/privacy-policy/index",
     "pages/settings/settings",
     "pages/logs/logs"
   ],
+  "__usePrivacyCheck__": true,
+  "usingComponents": {
+    "privacy-consent-modal": "/components/privacy-consent-modal/index"
+  },
   "window": {
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "安压宝",
@@ -29,7 +35,7 @@
     "list": [
       {
         "pagePath": "pages/record/record",
-        "text": "记录",
+        "text": "今日",
         "iconPath": "assets/tab-record.png",
         "selectedIconPath": "assets/tab-record-active.png"
       },
@@ -41,13 +47,13 @@
       },
       {
         "pagePath": "pages/share/share",
-        "text": "数据",
+        "text": "家庭报告",
         "iconPath": "assets/tab-data.png",
         "selectedIconPath": "assets/tab-data-active.png"
       },
       {
         "pagePath": "pages/settings/settings",
-        "text": "设置",
+        "text": "我的",
         "iconPath": "assets/tab-settings.png",
         "selectedIconPath": "assets/tab-settings-active.png"
       }

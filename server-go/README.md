@@ -53,12 +53,13 @@ LLM_MODEL=gpt-4o
 
 ### 认证
 - `POST /api/auth/login` - 微信登录
-- `POST /api/auth/authorize` - 激活码激活 🔒
 - `GET /api/auth/me` - 获取用户信息 🔒
 
 ### 血压记录
 - `GET /api/records` - 获取记录列表 🔒
+- `GET /api/records/:id` - 获取单条记录 🔒
 - `POST /api/records` - 新增记录（支持 Idempotency-Key）🔒
+- `PUT /api/records/:id` - 更新记录 🔒
 - `DELETE /api/records/:id` - 删除记录 🔒
 
 ### OCR 识别
@@ -88,16 +89,8 @@ LLM_MODEL=gpt-4o
 - `GET /api/export/csv` - 导出血压记录 (CSV) 🔒
 - `DELETE /api/account` - 删除账号 🔒
 
-### 支付与订阅
-- `GET /api/plans` - 获取套餐列表
-- `POST /api/payment/order` - 创建支付订单并返回 JSAPI 支付参数（支持 Idempotency-Key）🔒
-- `POST /api/payment/orders/:order_no/close` - 关闭待支付订单 🔒
-- `GET /api/payment/subscription` - 查询订阅状态 🔒
-- `GET /api/payment/orders` - 订单历史 🔒
-- `POST /api/payment/notify` - 微信支付 XML 回调（验签）
-- `POST /api/payment/callback` - 管理员手动确认支付（需 `X-Admin-Secret`）
+### 提醒设置
 - `GET/PUT /api/reminders/prefs` - 用药/测量提醒偏好 🔒
-- `GET/PUT /api/records/:id` - 获取/更新单条血压记录 🔒
 
 ### 支持工单
 - `POST /api/tickets` - 创建工单 🔒
@@ -105,18 +98,10 @@ LLM_MODEL=gpt-4o
 - `GET /api/tickets/:id/messages` - 工单消息 🔒
 - `POST /api/tickets/:id/reply` - 回复工单 🔒
 
-### 邀请体系
-- `POST /api/invite/create` - 创建邀请链接 🔒
-- `GET /api/invite/list` - 我的邀请链接 🔒
-- `POST /api/invite/use` - 使用邀请码 🔒
-
 ### 反馈
 - `POST /api/feedback` - 提交反馈 🔒
 
 ### 管理后台 (🔒 Admin)
-- `POST /api/admin/activation-links` - 生成激活码
-- `GET /api/admin/activation-links` - 列出激活码
-- `DELETE /api/admin/activation-links/:code` - 删除激活码
 - `GET /api/admin/tickets` - 所有工单
 - `POST /api/admin/tickets/:id/reply` - 回复工单
 - `POST /api/admin/tickets/:id/close` - 关闭工单

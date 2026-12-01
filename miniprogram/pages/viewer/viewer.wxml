@@ -1,61 +1,135 @@
-<view class="container">
+<view class="container {{elderMode ? 'elder-mode' : ''}}">
   <view class="loading-state" wx:if="{{isLoading}}">
     <view class="loading-spinner"></view>
     <text>正在加载分享数据...</text>
   </view>
 
   <view class="error-state" wx:elif="{{error}}">
-    <icon type="warn" size="64" color="#ff4d4f"/>
+    <icon type="warn" size="64" color="#cf1322" />
     <text class="error-msg">{{error}}</text>
     <button class="home-btn" bindtap="onGoHome">我也要用安压宝</button>
   </view>
 
   <view class="content" wx:else>
+    <!-- Header -->
     <view class="header">
-      <image class="avatar" src="{{owner.avatar_url || '/assets/default-avatar.png'}}" mode="aspectFill"></image>
+      <image class="avatar" src="{{avatarUrl}}" mode="aspectFill"></image>
       <view class="info">
-        <text class="nickname">{{owner.nickname || '用户'}}的血压记录</text>
-        <text class="meta">有效期至: {{meta.expiresAt}}</text>
+        <text class="nickname">{{displayName}} 的血压健康报告</text>
+        <text class="target-pill">控压目标 {{targetLabel}}</text>
+        <text class="meta" wx:if="{{validityText}}">{{validityText}}</text>
       </view>
     </view>
 
+    <view class="disclaimer">本报告由用户主动分享，仅供健康管理与复诊参考，不构成医疗诊断。</view>
+
+    <view class="import-banner" wx:if="{{canImport}}">
+      <view class="import-banner-text">
+        <text class="import-banner-title">导入到我的家人档案（实时查看）</text>
+        <text class="import-banner-desc">导入后可在小程序内随时同步TA的最新血压与服药记录</text>
+      </view>
+      <button
+        class="import-action-btn"
+        size="mini"
+        bindtap="importToFamily"
+        loading="{{isImporting}}"
+        disabled="{{isImporting || importedSuccess}}"
+      >{{importedSuccess ? '已导入' : '导入家人档案'}}</button>
+    </view>
+
+    <!-- Summary Metrics -->
+    <view class="summary-grid" wx:if="{{summary}}">
+      <view class="summary-card">
+        <text class="summary-val blue">{{summary.avgBpText}}</text>
+        <text class="summary-lbl">平均血压（共 {{summary.count}} 次）</text>
+      </view>
+      <view class="summary-card">
+        <text class="summary-val green">{{summary.targetRateText}}</text>
+        <text class="summary-lbl">目标达标率</text>
+      </view>
+      <view class="summary-card">
+        <text class="summary-val">{{summary.morningText}} / {{summary.eveningText}}</text>
+        <text class="summary-lbl">清晨 / 晚间均值</text>
+      </view>
+      <view class="summary-card">
+        <text class="summary-val">{{summary.avgHrText}}</text>
+        <text class="summary-lbl">平均心率（次/分）</text>
+      </view>
+    </view>
+
+    <!-- Active Medications -->
+    <view class="meds-card" wx:if="{{medications.length > 0}}">
+      <view class="section-title">当前在服药物</view>
+      <view class="med-row" wx:for="{{medications}}" wx:key="name">
+        <view class="med-main">
+          <text class="med-name">{{item.displayName}}</text>
+          <text class="med-sub">{{item.dosage}} {{item.frequency}}{{item.scheduleText ? (' · ' + item.scheduleText) : ''}}</text>
+        </view>
+        <view class="med-rate">依从率 {{item.adherenceText}}</view>
+      </view>
+    </view>
+
+    <!-- Record List -->
     <view class="record-list">
+      <view class="list-heading">详细血压记录</view>
       <block wx:for="{{records}}" wx:key="measured_at">
         <view class="record-card">
           <view class="card-header">
-            <text class="date">{{item.measured_at}}</text>
-            <view class="tags">
-              <text class="tag" wx:for="{{item.tags}}" wx:key="*this" wx:for-item="tag">{{tag}}</text>
+            <view class="date-wrap">
+              <text class="date">{{item.displayTime}}</text>
+              <text class="period-chip">{{item.periodLabel}}</text>
+              <text class="period-chip" wx:if="{{item.armLabel}}">{{item.armLabel}}</text>
             </view>
+            <text
+              class="level-badge"
+              style="color: {{item.levelColor}}; background: {{item.levelBg}};"
+            >{{item.levelText}}</text>
           </view>
+
           <view class="card-body">
             <view class="metric">
-              <text class="label">收缩压</text>
-              <text class="value {{item.systolic >= 140 ? 'high' : ''}}">{{item.systolic}}</text>
+              <text class="label">高压(收缩压)</text>
+              <text class="value {{item.sysTone}}">{{item.systolic}}</text>
             </view>
             <view class="divider"></view>
             <view class="metric">
-              <text class="label">舒张压</text>
-              <text class="value {{item.diastolic >= 90 ? 'high' : ''}}">{{item.diastolic}}</text>
+              <text class="label">低压(舒张压)</text>
+              <text class="value {{item.diaTone}}">{{item.diastolic}}</text>
             </view>
             <view class="divider"></view>
             <view class="metric">
               <text class="label">心率</text>
-              <text class="value">{{item.heart_rate || '--'}}</text>
+              <text class="value">{{item.heartRateText}}</text>
             </view>
           </view>
+
+          <view class="tags-row" wx:if="{{item.parsedTags.length > 0}}">
+            <text class="tag" wx:for="{{item.parsedTags}}" wx:key="*this" wx:for-item="tag">{{tag}}</text>
+          </view>
+
           <view class="card-footer" wx:if="{{item.note}}">
-            <text class="note">备注: {{item.note}}</text>
+            <text class="note">备注：{{item.note}}</text>
           </view>
         </view>
       </block>
+
       <view class="empty-tip" wx:if="{{records.length === 0}}">
-        暂无符合条件的数据
+        暂无符合条件的血压记录
       </view>
+
+      <button
+        class="load-more-btn"
+        wx:if="{{hasMore}}"
+        bindtap="loadMore"
+        loading="{{isLoadingMore}}"
+        disabled="{{isLoadingMore}}"
+      >加载更多记录</button>
     </view>
 
     <view class="footer-action">
-      <button class="home-btn" bindtap="onGoHome">我也要记录血压</button>
+      <button class="home-btn" bindtap="onGoHome">我也要用安压宝记录血压</button>
     </view>
   </view>
+
+  <privacy-consent-modal />
 </view>

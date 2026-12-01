@@ -11,13 +11,8 @@ export const buildApiUrl = (path: string) => {
 };
 
 export const DEFAULT_LIMITS = {
-  DATA_ENTRIES: 30,  // per day
-  OCR_TIMES: 5,      // per month
-};
-
-export const PAID_DAILY_LIMITS = {
-  DATA_ENTRIES: 30,
-  OCR_TIMES: 60,
+  DATA_ENTRIES: 30, // per day
+  OCR_TIMES: 30,    // per day
 };
 
 export const ADMIN_DAILY_LIMITS = {
@@ -29,31 +24,31 @@ export const API_ENDPOINTS = {
   AUTH_LOGIN: `/auth/login`,
   OCR_RECOGNIZE: `/ocr/recognize`,
   OCR_VERIFY: `/ocr/verify`,
-  AUTHORIZE: `/auth/authorize`,
   FEEDBACK: `/feedback`,
   USER_INFO: `/auth/me`,
-  ADMIN_ACTIVATION_LINKS: `/admin/activation-links`,
+  USER_PREFERENCES: `/auth/preferences`,
+  PROFILES: `/profiles`,
+  CARE_BIND: `/care/bind`,
+  CARE_UNBIND_PREFIX: `/care`,
+  CARE_REMARK_PREFIX: `/care`,
   ADMIN_TICKETS: `/admin/tickets`,
   ADMIN_USER_SEARCH: `/admin/users/search`,
   ADMIN_ANALYTICS: `/admin/analytics`,
-  INVITE_CREATE: `/invite/create`,
-  INVITE_LIST: `/invite/list`,
-  INVITE_USE: `/invite/use`,
   RECORDS: `/records`,
   INSIGHTS: `/insights`,
   MEDICATIONS: `/medications`,
   MEDICATION_LOG: `/medications/log`,
   MEDICATION_ADHERENCE: `/medications/adherence`,
   REMINDER_PREFS: `/reminders/prefs`,
+  REMINDER_SUBSCRIBE_GRANT: `/reminders/subscribe-grant`,
   SHARE_GENERATE_TOKEN: `/share/generate-token`,
   SHARE_LIST: `/share/list`,
+  SHARE_REMARK_PREFIX: `/share/remark`,
   SHARE_REVOKE_PREFIX: `/share/revoke`,
+  SHARE_IMPORT: `/share/import`,
+  SHARE_PREVIEW_PREFIX: `/share/preview`,
   EXPORT_JSON: `/export/json`,
   EXPORT_CSV: `/export/csv`,
   DELETE_ACCOUNT: `/account`,
-  PLANS: `/plans`,
-  PAYMENT_ORDER: `/payment/order`,
-  PAYMENT_SUBSCRIPTION: `/payment/subscription`,
-  PAYMENT_ORDERS: `/payment/orders`,
   TICKETS: `/tickets`,
 };

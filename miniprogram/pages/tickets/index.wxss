@@ -100,3 +100,53 @@ page {
   color: #1668dc;
   font-weight: 600;
 }
+
+.consent-check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14rpx;
+  margin-top: 18rpx;
+}
+
+.consent-checkbox {
+  width: 34rpx;
+  height: 34rpx;
+  border-radius: 8rpx;
+  border: 2rpx solid #94a3b8;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 4rpx;
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.consent-checkbox.checked {
+  background: #07c160;
+  border-color: #07c160;
+}
+
+.consent-check-text {
+  flex: 1;
+  font-size: 24rpx;
+  line-height: 1.6;
+  color: #4b5563;
+}
+
+.consent-inline-link {
+  color: #1677ff;
+  font-weight: 600;
+}
+
+.elder-mode .consent-check-text {
+  font-size: 30rpx;
+}
+
+.elder-mode .consent-checkbox {
+  width: 44rpx;
+  height: 44rpx;
+  font-size: 30rpx;
+}

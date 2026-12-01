@@ -1,27 +1,22 @@
-import { API_ENDPOINTS, DEFAULT_LIMITS, PAID_DAILY_LIMITS, ADMIN_DAILY_LIMITS } from '../../config'
-import { request } from '../../utils/request'
-
-interface InviteLink {
-  id: number;
-  code: string;
-  used_by: string | null;
-  used_at: string | null;
-  created_at: string;
-}
-
-interface ActivationLink {
-  id: number;
-  code: string;
-  duration_days: number;
-  max_invite_links: number;
-  used_by: string | null;
-  used_at: string | null;
-  created_at: string;
-}
+import { API_ENDPOINTS, DEFAULT_LIMITS } from '../../config';
+import {
+  hasPrivacyConsent,
+  openPrivacyPolicy,
+  openUserAgreement,
+  openWeChatPrivacyContract,
+  requestPrivacyConsent,
+  revokePrivacyConsent,
+} from '../../utils/privacy';
+import { ensureLogin, request } from '../../utils/request';
+import {
+  applyServerUIMode,
+  getActiveProfile,
+  isElderMode,
+  setElderMode,
+} from '../../utils/theme';
 
 interface AdminAnalytics {
   total_users: number;
-  paid_users: number;
   total_records: number;
   total_ocr: number;
   recent_signups: number;
@@ -32,35 +27,22 @@ interface AdminUserResult {
   openid: string;
   nickname?: string | null;
   is_admin: boolean;
-  paid_until?: string | null;
   created_at: string;
 }
 
-Component({
+Page({
   data: {
+    elderMode: false,
+    privacyConsented: false,
+    activeProfileName: '本人',
+
     openid: '',
     isAdmin: false,
-    isPaid: false,
-    isSponsored: false,
-    paidUntil: '',
-    maxInviteLinks: 0,
     dataQuota: DEFAULT_LIMITS.DATA_ENTRIES,
     ocrQuota: DEFAULT_LIMITS.OCR_TIMES,
     dataUsed: 0,
     ocrUsed: 0,
-    quotaIsDaily: false,
-    dataQuotaPeriod: 'daily',
-    ocrQuotaPeriod: 'monthly',
-    defaults: DEFAULT_LIMITS,
-    paidDefaults: PAID_DAILY_LIMITS,
-    adminDefaults: ADMIN_DAILY_LIMITS,
-    membershipOrderCount: 0,
-    subscriptionHistoryCount: 0,
-
-    // Invite links
-    inviteLinks: [] as InviteLink[],
-    inviteUsed: 0,
-    inviteLimit: 0,
+    subscribeQuota: 0,
 
     // Feedback
     types: ['功能需求', '用户反馈'],
@@ -68,308 +50,277 @@ Component({
     selectedTypeDisplay: '功能需求',
     content: '',
     contact: '',
+    feedbackAgreed: false,
 
-    // Admin: generate activation links
-    adminDays: 365,
-    adminInviteLinks: 5,
-    adminCount: 1,
-    generatedCodes: [] as string[],
-    allActivationLinks: [] as ActivationLink[],
+    // Admin
     adminAnalytics: null as AdminAnalytics | null,
     adminSearchQuery: '',
     adminSearchResults: [] as AdminUserResult[],
-
-    // Activation code input (for manual entry / fallback)
-    activationCode: '',
   },
-  lifetimes: {
-    attached() {
-      const openid = wx.getStorageSync('openid') || ''
-      this.setData({ openid })
-      this.loadUserInfo()
+
+  onShow() {
+    const consented = hasPrivacyConsent();
+    const openid = consented ? (wx.getStorageSync('openid') || '') : '';
+    const active = getActiveProfile();
+    this.setData({
+      privacyConsented: consented,
+      openid,
+      elderMode: isElderMode(),
+      activeProfileName: active?.display_name || '本人',
+      ...(consented
+        ? {}
+        : {
+            isAdmin: false,
+            adminAnalytics: null,
+            adminSearchResults: [],
+          }),
+    });
+    if (consented) {
+      this.loadUserInfo();
     }
   },
-  methods: {
-    async loadUserInfo() {
-      try {
-        const res: any = await request({ url: API_ENDPOINTS.USER_INFO, method: 'GET' })
-        const isPaid = res.is_paid || false
-        const isSponsored = res.is_sponsored || false
-        this.setData({
-          isPaid,
-          isSponsored,
-          isAdmin: res.is_admin || false,
-          paidUntil: res.paid_until ? new Date(res.paid_until).toLocaleDateString() : '',
-          maxInviteLinks: res.max_invite_links || 0,
-          dataQuota: res.data_quota || DEFAULT_LIMITS.DATA_ENTRIES,
-          ocrQuota: res.ocr_quota || DEFAULT_LIMITS.OCR_TIMES,
-          dataUsed: res.data_used || 0,
-          ocrUsed: res.ocr_used || 0,
-          quotaIsDaily: res.quota_is_daily || false,
-          dataQuotaPeriod: res.data_quota_period || 'daily',
-          ocrQuotaPeriod: res.ocr_quota_period || 'monthly',
-        })
-        this.loadMembershipSummary()
-        // Load invite links if paid user
-        if (isPaid) {
-          this.loadInviteLinks()
-        }
-        // Load all activation links if admin
-        if (res.is_admin) {
-          this.loadActivationLinks()
-          this.loadAdminAnalytics()
-        }
-      } catch (err) {
-        console.error('Failed to load user info:', err)
-      }
-    },
 
-    async loadMembershipSummary() {
-      try {
-        const [subscriptionRes, ordersRes]: any = await Promise.all([
-          request({ url: API_ENDPOINTS.PAYMENT_SUBSCRIPTION, method: 'GET', showError: false }),
-          request({ url: API_ENDPOINTS.PAYMENT_ORDERS, method: 'GET', showError: false }),
-        ])
-        this.setData({
-          membershipOrderCount: (ordersRes.orders || []).length,
-          subscriptionHistoryCount: (subscriptionRes.history || []).length,
-        })
-      } catch (err) {
-        console.error('Failed to load membership summary:', err)
-      }
-    },
+  onElderModeChange(e: WechatMiniprogram.SwitchChange) {
+    const enabled = !!e.detail.value;
+    setElderMode(enabled);
+    this.setData({ elderMode: enabled });
+    wx.showToast({
+      title: enabled ? '已开启长辈大字模式' : '已切换为标准模式',
+      icon: 'none',
+    });
+  },
 
-    async loadInviteLinks() {
-      try {
-        const res: any = await request({ url: API_ENDPOINTS.INVITE_LIST, method: 'GET' })
-        this.setData({
-          inviteLinks: res.data || [],
-          inviteUsed: res.used || 0,
-          inviteLimit: res.limit || 0,
-        })
-      } catch (err) {
-        console.error('Failed to load invite links:', err)
+  async loadUserInfo() {
+    if (!hasPrivacyConsent()) return;
+    try {
+      if (!wx.getStorageSync('token')) {
+        await ensureLogin();
       }
-    },
-
-    copyOpenid() {
-      if (this.data.openid) {
-        wx.setClipboardData({
-          data: this.data.openid,
-          success: () => wx.showToast({ title: '已复制', icon: 'success' })
-        })
-      }
-    },
-
-    copyCode(e: any) {
-      const code = e.currentTarget.dataset.code
-      if (code) {
-        wx.setClipboardData({
-          data: code,
-          success: () => wx.showToast({ title: '已复制', icon: 'success' })
-        })
-      }
-    },
-
-    copyInviteLink(e: any) {
-      const code = e.currentTarget.dataset.code
-      if (code) {
-        // Generate the mini program share path
-        const path = `/pages/record/record?invite=${code}`
-        wx.setClipboardData({
-          data: path,
-          success: () => wx.showToast({ title: '邀请链接已复制', icon: 'success' })
-        })
-      }
-    },
-
-    async onCreateInviteLink() {
-      try {
-        const res: any = await request({ url: API_ENDPOINTS.INVITE_CREATE, method: 'POST' })
-        wx.showToast({ title: res.message || '创建成功', icon: 'success' })
-        this.loadInviteLinks()
-      } catch (err: any) {
-        wx.showToast({ title: err?.data?.error || '创建失败', icon: 'none' })
-      }
-    },
-
-    onShareInviteLink(e: any) {
-      // This is handled by onShareAppMessage
-      const code = e.currentTarget.dataset.code
-      if (code) {
-        this.setData({ _shareInviteCode: code } as any)
-      }
-    },
-
-    onShareAppMessage() {
-      const code = (this.data as any)._shareInviteCode
-      if (code) {
-        // Clear after use
-        this.setData({ _shareInviteCode: '' } as any)
-        return {
-          title: '安压宝 - 邀请你使用血压健康管理',
-          path: `/pages/record/record?invite=${code}`,
+      const res: any = await request({
+        url: API_ENDPOINTS.USER_INFO,
+        method: 'GET',
+        showError: false,
+      });
+      if (res?.ui_mode) {
+        const effectiveElder = applyServerUIMode(res.ui_mode);
+        if (effectiveElder !== this.data.elderMode) {
+          this.setData({ elderMode: effectiveElder });
         }
       }
-      return {
-        title: '安压宝 - 血压健康管理',
-        path: `/pages/record/record`,
+      this.setData({
+        openid: res?.openid || wx.getStorageSync('openid') || this.data.openid,
+        isAdmin: !!res?.is_admin,
+        dataQuota: res?.data_quota || DEFAULT_LIMITS.DATA_ENTRIES,
+        ocrQuota: res?.ocr_quota || DEFAULT_LIMITS.OCR_TIMES,
+        dataUsed: res?.data_used || 0,
+        ocrUsed: res?.ocr_used || 0,
+        subscribeQuota: Number(res?.subscribe_quota || 0),
+      });
+      if (res?.is_admin) {
+        this.loadAdminAnalytics();
       }
-    },
+    } catch (err) {
+      console.error('Failed to load user info:', err);
+    }
+  },
 
-    goToSubscription() {
-      wx.navigateTo({ url: '/pages/subscription/index' })
-    },
+  copyOpenid() {
+    if (!this.data.privacyConsented) {
+      this.onRequestConsent();
+      return;
+    }
+    if (this.data.openid) {
+      wx.setClipboardData({
+        data: this.data.openid,
+        success: () => wx.showToast({ title: '已复制', icon: 'success' }),
+      });
+    }
+  },
 
-    goToTickets() {
-      wx.navigateTo({ url: '/pages/tickets/index' })
-    },
+  openUserAgreement() {
+    openUserAgreement();
+  },
 
-    goToMedications() {
-      wx.navigateTo({ url: '/pages/medications/index' })
-    },
+  openPrivacyPolicy() {
+    openPrivacyPolicy();
+  },
 
-    goToShareManage() {
-      wx.navigateTo({ url: '/pages/share-manage/index' })
-    },
+  openWxPrivacyContract() {
+    openWeChatPrivacyContract();
+  },
 
-    goToExportCenter() {
-      wx.navigateTo({ url: '/pages/export-center/index' })
-    },
+  async onRequestConsent() {
+    const agreed = await requestPrivacyConsent('同步账号、使用设备标识及健康管理服务');
+    if (agreed) {
+      await this.onPrivacyAgreed();
+    }
+  },
 
-    // Activation code manual entry
-    onActivationCodeInput(e: any) {
-      this.setData({ activationCode: e.detail.value })
-    },
+  async onPrivacyAgreed() {
+    this.setData({ privacyConsented: true });
+    await ensureLogin();
+    this.setData({
+      openid: wx.getStorageSync('openid') || '',
+    });
+    this.loadUserInfo();
+  },
 
-    async onSubmitActivationCode() {
-      const code = this.data.activationCode
-      if (!code) {
-        wx.showToast({ title: '请输入激活码', icon: 'none' })
-        return
+  onRevokeConsent() {
+    wx.showModal({
+      title: '撤回隐私授权',
+      content: '撤回后将立即停止收集个人信息并清除本地登录态与缓存，恢复为仅浏览模式（云端已存数据不会自动删除，如需彻底删除可前往「数据导出与备份」注销账号）。确认撤回吗？',
+      confirmText: '确认撤回',
+      confirmColor: '#cf1322',
+      success: (res) => {
+        if (!res.confirm) return;
+        revokePrivacyConsent();
+        this.setData({
+          privacyConsented: false,
+          feedbackAgreed: false,
+          openid: '',
+          isAdmin: false,
+          dataUsed: 0,
+          ocrUsed: 0,
+          subscribeQuota: 0,
+          adminAnalytics: null,
+          adminSearchResults: [],
+        });
+        wx.showToast({ title: '已撤回隐私授权', icon: 'none' });
+      },
+    });
+  },
+
+  toggleFeedbackAgreed() {
+    this.setData({ feedbackAgreed: !this.data.feedbackAgreed });
+  },
+
+  onShareAppMessage() {
+    return {
+      title: '安压宝 - 免费公益家庭血压与用药管理工具',
+      path: '/pages/record/record',
+    };
+  },
+
+  goToFamily() {
+    wx.navigateTo({ url: '/pages/family/index' });
+  },
+
+  goToMedications() {
+    wx.navigateTo({ url: '/pages/medications/index' });
+  },
+
+  goToShareManage() {
+    wx.navigateTo({ url: '/pages/share-manage/index' });
+  },
+
+  goToExportCenter() {
+    wx.navigateTo({ url: '/pages/export-center/index' });
+  },
+
+  goToGuide() {
+    wx.navigateTo({ url: '/pages/guide/guide' });
+  },
+
+  goToTickets() {
+    wx.navigateTo({ url: '/pages/tickets/index' });
+  },
+
+  // Feedback
+  onTypeChange(e: WechatMiniprogram.PickerChange) {
+    const i = Number(e.detail.value || 0);
+    this.setData({
+      selectedType: i,
+      selectedTypeDisplay: this.data.types[i] || '功能需求',
+    });
+  },
+
+  onContentInput(e: WechatMiniprogram.Input) {
+    this.setData({ content: e.detail.value });
+  },
+
+  onContactInput(e: WechatMiniprogram.Input) {
+    this.setData({ contact: e.detail.value });
+  },
+
+  async onSubmitFeedback() {
+    if (!this.data.content.trim()) {
+      wx.showToast({ title: '请填写内容', icon: 'none' });
+      return;
+    }
+    if (!this.data.feedbackAgreed) {
+      wx.showModal({
+        title: '请先同意协议',
+        content: '提交建议与反馈（含选填联系方式）前，请先阅读并勾选同意《用户服务协议》和《隐私政策》。',
+        showCancel: false,
+        confirmText: '我知道了',
+      });
+      return;
+    }
+    if (!hasPrivacyConsent()) {
+      const ok = await requestPrivacyConsent('提交建议与反馈');
+      if (!ok) return;
+      this.setData({ privacyConsented: true });
+    }
+    if (!wx.getStorageSync('token')) {
+      const token = await ensureLogin();
+      if (!token) {
+        wx.showToast({ title: '登录不可用，请检查网络后重试', icon: 'none' });
+        return;
       }
-      try {
-        const res: any = await request({ url: API_ENDPOINTS.AUTHORIZE, method: 'POST', data: { code } })
-        wx.showToast({ title: res.message || '激活成功' })
-        this.setData({ activationCode: '' })
-        this.loadUserInfo()
-      } catch (err: any) {
-        wx.showToast({ title: err?.data?.error || '激活失败', icon: 'none' })
-      }
-    },
+      this.setData({ openid: wx.getStorageSync('openid') || '' });
+    }
 
-    // Feedback
-    onTypeChange(e: any) {
-      const i = e.detail.value
-      this.setData({ selectedType: i, selectedTypeDisplay: this.data.types[i] })
-    },
-    onContentInput(e: any) {
-      this.setData({ content: e.detail.value })
-    },
-    onContactInput(e: any) {
-      this.setData({ contact: e.detail.value })
-    },
-    async onSubmitFeedback() {
-      if (!this.data.isPaid && !this.data.isSponsored) {
-        wx.showToast({ title: '仅付费用户可提交', icon: 'none' })
-        return
-      }
-      if (!this.data.content) {
-        wx.showToast({ title: '请填写内容', icon: 'none' })
-        return
-      }
-      const payload = {
-        type: this.data.selectedType === 0 ? 'feature' : 'feedback',
-        content: this.data.content,
-        contact: this.data.contact,
-      }
-      try {
-        const res: any = await request({ url: API_ENDPOINTS.FEEDBACK, method: 'POST', data: payload })
-        wx.showToast({ title: res.message || '提交成功' })
-        this.setData({ content: '', contact: '' })
-      } catch (err: any) {
-        wx.showToast({ title: err?.data?.error || '提交失败', icon: 'none' })
-      }
-    },
+    const payload = {
+      type: this.data.selectedType === 0 ? 'feature' : 'feedback',
+      content: this.data.content.trim(),
+      contact: this.data.contact.trim(),
+    };
+    try {
+      const res: any = await request({
+        url: API_ENDPOINTS.FEEDBACK,
+        method: 'POST',
+        data: payload,
+      });
+      wx.showToast({ title: res?.message || '提交成功', icon: 'success' });
+      this.setData({ content: '', contact: '', feedbackAgreed: false });
+    } catch (err: any) {
+      wx.showToast({ title: err?.data?.error || err?.message || '提交失败', icon: 'none' });
+    }
+  },
 
-    // Admin
-    onAdminDaysInput(e: any) {
-      this.setData({ adminDays: parseInt(e.detail.value) || 365 })
-    },
-    onAdminInviteLinksInput(e: any) {
-      this.setData({ adminInviteLinks: parseInt(e.detail.value) || 5 })
-    },
-    onAdminCountInput(e: any) {
-      this.setData({ adminCount: parseInt(e.detail.value) || 1 })
-    },
-    async loadActivationLinks() {
-      try {
-        const res: any = await request({ url: API_ENDPOINTS.ADMIN_ACTIVATION_LINKS, method: 'GET' })
-        const links = (res.data || []).slice(0, 30)
-        this.setData({ allActivationLinks: links })
-      } catch (err) {
-        console.error('Failed to load activation links:', err)
-      }
-    },
+  // Admin
+  async loadAdminAnalytics() {
+    try {
+      const res: any = await request({
+        url: API_ENDPOINTS.ADMIN_ANALYTICS,
+        method: 'GET',
+        showError: false,
+      });
+      this.setData({ adminAnalytics: res });
+    } catch (err) {
+      console.error('Failed to load admin analytics:', err);
+    }
+  },
 
-    async loadAdminAnalytics() {
-      try {
-        const res: any = await request({ url: API_ENDPOINTS.ADMIN_ANALYTICS, method: 'GET', showError: false })
-        this.setData({ adminAnalytics: res })
-      } catch (err) {
-        console.error('Failed to load admin analytics:', err)
-      }
-    },
+  onAdminSearchInput(e: WechatMiniprogram.Input) {
+    this.setData({ adminSearchQuery: e.detail.value });
+  },
 
-    onAdminSearchInput(e: any) {
-      this.setData({ adminSearchQuery: e.detail.value })
-    },
-
-    async onSearchUsers() {
-      const keyword = this.data.adminSearchQuery.trim()
-      if (!keyword) {
-        wx.showToast({ title: '请输入 openid 或昵称', icon: 'none' })
-        return
-      }
-      try {
-        const res: any = await request({
-          url: `${API_ENDPOINTS.ADMIN_USER_SEARCH}?q=${encodeURIComponent(keyword)}`,
-          method: 'GET',
-          showError: false,
-        })
-        this.setData({ adminSearchResults: res.data || [] })
-      } catch (err) {
-        console.error('Failed to search users:', err)
-      }
-    },
-
-    async onGenerateActivationLinks() {
-      const payload = {
-        duration_days: this.data.adminDays,
-        max_invite_links: this.data.adminInviteLinks,
-        count: this.data.adminCount,
-      }
-      try {
-        const res: any = await request({ url: API_ENDPOINTS.ADMIN_ACTIVATION_LINKS, method: 'POST', data: payload })
-        wx.showToast({ title: `成功生成 ${res.count} 个激活链接`, icon: 'success' })
-        this.setData({ generatedCodes: res.codes || [] })
-        // Reload full list
-        this.loadActivationLinks()
-      } catch (err: any) {
-        wx.showToast({ title: err?.data?.error || '生成失败', icon: 'none' })
-      }
-    },
-
-    copyActivationLink(e: any) {
-      const code = e.currentTarget.dataset.code
-      if (code) {
-        // Generate mini program link for sharing
-        const link = `#小程序://安压宝/pages/record/record?activate=${code}`
-        wx.setClipboardData({
-          data: link,
-          success: () => wx.showToast({ title: '链接已复制', icon: 'success' })
-        })
-      }
-    },
-  }
-})
+  async onSearchUsers() {
+    const keyword = this.data.adminSearchQuery.trim();
+    if (!keyword) {
+      wx.showToast({ title: '请输入 openid 或昵称', icon: 'none' });
+      return;
+    }
+    try {
+      const res: any = await request({
+        url: `${API_ENDPOINTS.ADMIN_USER_SEARCH}?q=${encodeURIComponent(keyword)}`,
+        method: 'GET',
+        showError: false,
+      });
+      this.setData({ adminSearchResults: res?.data || [] });
+    } catch (err) {
+      console.error('Failed to search users:', err);
+    }
+  },
+});

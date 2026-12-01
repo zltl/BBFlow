@@ -1,0 +1,63 @@
+<view
+  class="consent-mask {{elderMode ? 'elder-mode' : ''}}"
+  wx:if="{{visible}}"
+  catchtouchmove="noop"
+>
+  <view class="consent-dialog" catchtap="noop">
+    <view class="consent-header">
+      <view class="consent-title">用户服务协议与隐私保护提示</view>
+      <view class="consent-context">
+        {{reasonText || '欢迎使用安压宝！本工具免费公益，用于记录和管理家庭血压与用药情况，不替代医生诊断。'}}
+      </view>
+    </view>
+
+    <scroll-view scroll-y class="consent-body">
+      <view class="consent-lead">
+        在您使用安压宝前，请仔细阅读并充分理解以下信息收集与使用规则：
+      </view>
+      <view class="consent-bullet">
+        <text class="bullet-title">1. 账号标识（微信 OpenID）：</text>
+        <text class="bullet-desc">仅在您同意后通过微信登录获取，用于云端同步记录、家庭守护绑定、防滥用限频及「我的设备标识」问题排查。我们不强制收集手机号、身份证号或微信头像昵称。</text>
+      </view>
+      <view class="consent-bullet">
+        <text class="bullet-title">2. 健康与家庭档案数据：</text>
+        <text class="bullet-desc">仅收集您主动录入的血压、心率、用药打卡、家庭成员档案（称呼、出生年份与慢病等选填信息）及您选填的紧急联系人电话、反馈联系方式，分别用于记录分析、推荐控压目标、危急值拨号与工单回复。</text>
+      </view>
+      <view class="consent-bullet">
+        <text class="bullet-title">3. 拍照识别、相册、剪贴板与订阅提醒：</text>
+        <text class="bullet-desc">仅在您主动点击拍照识别、保存复诊报告、复制/粘贴分享码或开启提醒时按需申请对应系统权限；拒绝不影响手动记录浏览。</text>
+      </view>
+      <view class="consent-bullet">
+        <text class="bullet-title">4. 您的控制权：</text>
+        <text class="bullet-desc">您可随时在「我的」页面导出 JSON/CSV 备份、撤回隐私授权或一键永久注销账号并清空全部数据。</text>
+      </view>
+    </scroll-view>
+
+    <view class="consent-links-box">
+      <view class="consent-links-tip">请点击阅读完整条款：</view>
+      <view class="consent-links-row">
+        <text class="consent-link" bindtap="onOpenAgreement">《用户服务协议》</text>
+        <text class="consent-link" bindtap="onOpenPrivacy">《隐私政策》</text>
+        <text class="consent-link" bindtap="onOpenWxContract">《小程序用户隐私保护指引》</text>
+      </view>
+    </view>
+
+    <view class="consent-actions">
+      <button class="consent-disagree-btn" bindtap="onDisagree">暂不同意（仅浏览）</button>
+      <button
+        wx:if="{{canUseAgreeBtn}}"
+        id="agree-btn"
+        class="consent-agree-btn"
+        open-type="agreePrivacyAuthorization"
+        bindagreeprivacyauthorization="onAgreePrivacy"
+        bindtap="onAgreeFallbackTap"
+      >同意并继续</button>
+      <button
+        wx:else
+        id="agree-btn"
+        class="consent-agree-btn"
+        bindtap="onAgreePrivacy"
+      >同意并继续</button>
+    </view>
+  </view>
+</view>

@@ -28,11 +28,9 @@ BBFlow/
 │   │   ├── share_manage.go       # 分享管理（列表/撤销）
 │   │   ├── data_export.go        # 数据导出/账号删除
 │   │   ├── tickets.go            # 支持工单 + 管理员运营
-│   │   ├── invite.go             # 邀请链接
-│   │   ├── admin.go              # 激活码管理
-│   │   ├── authorize.go          # 激活码激活
+│   │   ├── admin.go              # 管理员鉴权中间件
 │   │   ├── feedback.go           # 反馈提交
-│   │   ├── quota.go              # 配额计算
+│   │   ├── quota.go              # 每日防滥用额度计算
 │   │   └── user.go               # 用户信息
 │   ├── middleware/                # 中间件
 │   │   ├── auth.go               # JWT 认证
@@ -87,7 +85,7 @@ go build -o bbflow-server  # 构建
 
 | 表名 | 用途 |
 |------|------|
-| `users` | 用户账号（含付费状态、管理员标志） |
+| `users` | 用户账号（含管理员标志） |
 | `bp_records` | 血压记录 |
 | `ocr_logs` | OCR 识别日志（含置信度、校验状态） |
 | `medications` | 药物管理 |
@@ -95,13 +93,10 @@ go build -o bbflow-server  # 构建
 | `share_tokens` | 分享链接（含撤销、访问统计） |
 | `share_access_logs` | 分享访问审计 |
 | `feedbacks` | 用户反馈 |
-| `activation_links` | 管理员激活码 |
-| `invite_links` | 邀请链接 |
 | `support_tickets` | 支持工单 |
 | `ticket_messages` | 工单消息 |
 | `analytics_events` | 分析事件 |
 | `data_exports` | 数据导出请求 |
 | `idempotency_keys` | 幂等键缓存 |
-| `plans` | 订阅套餐 |
-| `payment_orders` | 支付订单 |
-| `subscriptions` | 用户订阅记录 |
+| `reminder_prefs` | 提醒偏好设置 |
+| `reminder_dispatches` | 提醒投递防重记录 |

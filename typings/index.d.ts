@@ -6,7 +6,6 @@ interface IAppOption {
     networkOffline?: boolean,
   }
   userInfoReadyCallback?: WechatMiniprogram.GetUserInfoSuccessCallback,
-  processPendingActions(): void,
   doLogin(): void,
 }
 

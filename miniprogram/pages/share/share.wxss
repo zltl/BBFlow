@@ -1,54 +1,193 @@
 page {
-  background: #f6f8fb;
+  background: #f4f6f9;
 }
 
 .page {
   padding: 24rpx;
+  padding-bottom: 60rpx;
 }
 
-.hero-card,
+.profile-summary-card {
+  background: linear-gradient(135deg, #1677ff 0%, #3b82f6 100%);
+  color: #ffffff;
+  border-radius: 24rpx;
+  padding: 28rpx;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16rpx;
+  box-shadow: 0 8rpx 22rpx rgba(22, 119, 255, 0.22);
+}
+
+.profile-label {
+  font-size: 22rpx;
+  opacity: 0.85;
+}
+
+.profile-title-row {
+  margin-top: 6rpx;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10rpx;
+}
+
+.profile-name {
+  font-size: 36rpx;
+  font-weight: 700;
+}
+
+.profile-role {
+  font-size: 20rpx;
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.profile-target {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  opacity: 0.92;
+}
+
+.switch-chip {
+  font-size: 24rpx;
+  font-weight: 600;
+  padding: 12rpx 22rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.22);
+  flex-shrink: 0;
+}
+
+.family-entry-card {
+  margin-top: 20rpx;
+  background: linear-gradient(135deg, #ecfdf5 0%, #ffffff 100%);
+  border: 2rpx solid #a7f3d0;
+  border-radius: 24rpx;
+  padding: 28rpx;
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  box-shadow: 0 6rpx 18rpx rgba(16, 185, 129, 0.1);
+}
+
+.family-entry-icon {
+  font-size: 56rpx;
+  flex-shrink: 0;
+}
+
+.family-entry-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.family-entry-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #065f46;
+}
+
+.family-entry-desc {
+  margin-top: 8rpx;
+  font-size: 25rpx;
+  font-weight: 600;
+  color: #047857;
+}
+
+.family-entry-sub {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: #475569;
+}
+
+.entry-arrow {
+  font-size: 44rpx;
+  color: #059669;
+  font-weight: 300;
+}
+
+.clinic-banner {
+  margin-top: 20rpx;
+  background: linear-gradient(135deg, #f0f7ff 0%, #ffffff 70%);
+  border: 2rpx solid #bfdbfe;
+  border-radius: 24rpx;
+  padding: 24rpx 28rpx;
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  box-shadow: 0 6rpx 20rpx rgba(15, 23, 42, 0.06);
+}
+
+.clinic-icon {
+  font-size: 48rpx;
+  flex-shrink: 0;
+}
+
+.clinic-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.clinic-body .action-title {
+  margin-top: 0;
+}
+
+.clinic-arrow {
+  font-size: 44rpx;
+  color: #1677ff;
+  font-weight: 300;
+}
+
 .action-card,
 .stat-card,
 .card {
-  background: #fff;
+  background: #ffffff;
   border-radius: 24rpx;
   box-shadow: 0 6rpx 20rpx rgba(15, 23, 42, 0.06);
 }
 
-.hero-card,
-.card {
-  padding: 32rpx;
+.action-card.featured-import {
+  border: 2rpx solid #a7f3d0;
+  background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 65%);
 }
 
-.hero-title,
+.card {
+  margin-top: 24rpx;
+  padding: 28rpx;
+}
+
 .section-title,
 .action-title {
-  font-size: 32rpx;
+  display: block;
+  font-size: 30rpx;
   font-weight: 700;
   color: #111827;
 }
 
-.hero-subtitle,
-.section-desc,
+.action-title {
+  margin-top: 10rpx;
+}
+
 .action-desc,
 .link-meta,
 .stat-label {
-  margin-top: 12rpx;
-  font-size: 24rpx;
-  line-height: 1.6;
+  display: block;
+  margin-top: 10rpx;
+  font-size: 23rpx;
+  line-height: 1.5;
   color: #64748b;
 }
 
 .status-banner {
-  margin-bottom: 20rpx;
+  margin-top: 20rpx;
   padding: 18rpx 22rpx;
   border-radius: 16rpx;
   font-size: 24rpx;
 }
 
 .status-banner.loading {
-  background: #f0f7ff;
-  color: #1890ff;
+  background: #e6f4ff;
+  color: #1677ff;
 }
 
 .status-banner.error {
@@ -58,26 +197,25 @@ page {
 
 .action-grid,
 .stats-grid {
-  margin-top: 24rpx;
+  margin-top: 20rpx;
   display: grid;
+  grid-template-columns: repeat(2, 1fr);
   gap: 16rpx;
-}
-
-.action-grid {
-  grid-template-columns: repeat(2, 1fr);
-}
-
-.stats-grid {
-  grid-template-columns: repeat(2, 1fr);
 }
 
 .action-card,
 .stat-card {
-  padding: 28rpx;
+  padding: 26rpx;
+}
+
+.action-card.featured-clinic {
+  border: 2rpx solid #bfdbfe;
+  background: linear-gradient(180deg, #f0f7ff 0%, #ffffff 60%);
 }
 
 .action-icon {
-  font-size: 40rpx;
+  display: block;
+  font-size: 44rpx;
 }
 
 .stat-value {
@@ -87,8 +225,8 @@ page {
   color: #111827;
 }
 
-.card {
-  margin-top: 24rpx;
+.stat-value.active-num {
+  color: #07c160;
 }
 
 .link-item + .link-item {
@@ -98,15 +236,40 @@ page {
 }
 
 .link-token {
-  font-size: 28rpx;
+  font-size: 26rpx;
   font-weight: 600;
   color: #111827;
   word-break: break-all;
 }
 
-.primary-btn {
-  margin-top: 24rpx;
-  border-radius: 999rpx;
-  background: #1677ff;
-  color: #fff;
+/* Elder Mode */
+.elder-mode .profile-name,
+.elder-mode .family-entry-title,
+.elder-mode .section-title {
+  font-size: 40rpx;
+}
+
+.elder-mode .action-title {
+  font-size: 36rpx;
+}
+
+.elder-mode .profile-label,
+.elder-mode .profile-role,
+.elder-mode .profile-target,
+.elder-mode .switch-chip,
+.elder-mode .family-entry-desc,
+.elder-mode .family-entry-sub,
+.elder-mode .action-desc,
+.elder-mode .stat-label,
+.elder-mode .link-meta,
+.elder-mode .link-token {
+  font-size: 30rpx;
+}
+
+.elder-mode .action-grid {
+  grid-template-columns: 1fr;
+}
+
+.elder-mode .stat-value {
+  font-size: 48rpx;
 }

@@ -20,4 +20,6 @@
     <textarea class="textarea" placeholder="继续补充问题细节或反馈处理结果" value="{{replyContent}}" bindinput="onReplyInput"></textarea>
     <button class="primary-btn" bindtap="sendReply">发送回复</button>
   </view>
+
+  <privacy-consent-modal bind:agreed="onPrivacyAgreed" />
 </view>

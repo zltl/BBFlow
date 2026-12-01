@@ -1,4 +1,5 @@
 import { buildApiUrl } from '../config';
+import { hasPrivacyConsent } from './privacy';
 
 interface DownloadOptions {
   url: string;
@@ -7,6 +8,14 @@ interface DownloadOptions {
 }
 
 export const downloadFile = (options: DownloadOptions): Promise<string> => {
+  if (!hasPrivacyConsent()) {
+    return Promise.reject({
+      statusCode: 0,
+      code: 'PRIVACY_CONSENT_REQUIRED',
+      message: '请先阅读并同意《用户服务协议》和《隐私政策》',
+    });
+  }
+
   const token = wx.getStorageSync('token');
 
   return new Promise((resolve, reject) => {

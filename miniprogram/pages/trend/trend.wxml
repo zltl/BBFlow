@@ -1,18 +1,36 @@
-<view class="page-scroll">
+<view class="page-scroll {{elderMode ? 'elder-mode' : ''}}">
   <view class="container">
+    <view class="privacy-banner" wx:if="{{!privacyConsented}}">
+      <text class="privacy-banner-text">当前为仅浏览模式，同意《用户服务协议》和《隐私政策》后可查看血压趋势与健康洞察。</text>
+      <button size="mini" class="privacy-banner-btn" bindtap="onRequestConsent">去同意</button>
+    </view>
+
+    <!-- Top Active Profile Banner -->
+    <view class="profile-banner" bindtap="onSwitchProfileTap">
+      <view class="profile-banner-left">
+        <view class="profile-banner-title">
+          <text class="profile-name">{{activeProfileName}}</text>
+          <text class="profile-role-badge" wx:if="{{activeProfileRoleText}}">{{activeProfileRoleText}}</text>
+        </view>
+        <text class="profile-target-text">控压目标：{{targetLabel}}</text>
+      </view>
+      <view class="profile-switch-pill">切换档案 ›</view>
+    </view>
+
+    <!-- Health Insights Section -->
     <view class="insights-section">
       <view class="insights-header">
         <view>
           <text class="insights-title">健康洞察</text>
-          <text class="insights-subtitle">基于近阶段记录自动生成，仅供健康管理参考，不构成医疗诊断。</text>
+          <text class="insights-subtitle">基于「{{activeProfileName}}」近阶段记录生成，仅供健康管理参考，不构成医疗诊断。</text>
         </view>
         <button class="insights-link-btn" size="mini" bindtap="goToMedications">查看用药</button>
       </view>
 
       <view class="insights-range">
-        <view class="range-chip {{insightsDays === 7 ? 'active' : ''}}" bindtap="onInsightsRangeChange" data-days="7">7 天</view>
-        <view class="range-chip {{insightsDays === 30 ? 'active' : ''}}" bindtap="onInsightsRangeChange" data-days="30">30 天</view>
-        <view class="range-chip {{insightsDays === 90 ? 'active' : ''}}" bindtap="onInsightsRangeChange" data-days="90">90 天</view>
+        <view class="range-chip {{insightsDays === 7 ? 'active' : ''}}" bindtap="onInsightsRangeChange" data-days="7">近 7 天</view>
+        <view class="range-chip {{insightsDays === 30 ? 'active' : ''}}" bindtap="onInsightsRangeChange" data-days="30">近 30 天</view>
+        <view class="range-chip {{insightsDays === 90 ? 'active' : ''}}" bindtap="onInsightsRangeChange" data-days="90">近 90 天</view>
       </view>
 
       <view class="loading-banner" wx:if="{{insightsLoading}}">正在生成健康洞察...</view>
@@ -20,20 +38,21 @@
 
       <view class="insight-summary-grid">
         <view class="insight-summary-card">
-          <text class="insight-summary-value">{{insightSummary.recordCount}}</text>
-          <text class="insight-summary-label">记录数</text>
+          <text class="insight-summary-value highlight">{{insightSummary.targetRateText}}</text>
+          <text class="insight-summary-label">达标率（共 {{insightSummary.recordCount}} 次）</text>
         </view>
         <view class="insight-summary-card">
-          <text class="insight-summary-value">{{insightSummary.avgSystolic}}/{{insightSummary.avgDiastolic}}</text>
-          <text class="insight-summary-label">平均血压</text>
+          <text class="insight-summary-value">{{insightSummary.avgBpText}}</text>
+          <text class="insight-summary-label">平均血压（高/低）</text>
         </view>
         <view class="insight-summary-card">
-          <text class="insight-summary-value">{{insightSummary.avgHeartRate}}</text>
-          <text class="insight-summary-label">平均心率</text>
+          <text class="insight-summary-value small-val">{{insightSummary.morningBpText}}</text>
+          <text class="insight-summary-subval">{{insightSummary.eveningBpText}}</text>
+          <text class="insight-summary-label">晨/晚平均血压</text>
         </view>
         <view class="insight-summary-card">
-          <text class="insight-summary-value">{{insightSummary.morningAvgSys}}/{{insightSummary.eveningAvgSys}}</text>
-          <text class="insight-summary-label">晨/晚平均收缩压</text>
+          <text class="insight-summary-value small-val">{{insightSummary.avgHeartRateText}} / {{insightSummary.avgPulsePressureText}}</text>
+          <text class="insight-summary-label">平均心率 / 脉压差</text>
         </view>
       </view>
 
@@ -43,6 +62,7 @@
       </view>
     </view>
 
+    <!-- BP Trend Chart -->
     <view class="chart-container">
       <view class="chart-header">
         <view class="header-left">
@@ -50,21 +70,21 @@
           <view class="legend-mini">
             <view class="legend-item-mini">
               <view class="color-box-mini normal"></view>
-              <text>正常</text>
+              <text>达标</text>
             </view>
             <view class="legend-item-mini">
               <view class="color-box-mini level1"></view>
-              <text>一级</text>
+              <text>偏高</text>
             </view>
             <view class="legend-item-mini">
-              <view class="color-box-mini level2"></view>
-              <text>危险</text>
+              <view class="color-box-mini hypo"></view>
+              <text>偏低</text>
             </view>
           </view>
         </view>
         <view class="header-right">
           <view class="auto-avg-switch" bindtap="toggleAutoAverage">
-            <text class="switch-label">自动均值</text>
+            <text class="switch-label">同次合并(15分钟)</text>
             <view class="switch-icon {{autoAverage ? 'active' : ''}}">
               <view class="switch-circle"></view>
             </view>
@@ -72,54 +92,81 @@
           <view class="legend-inline">
             <view class="legend-item">
               <view class="dot high"></view>
-              <text>收缩压</text>
+              <text>高压</text>
             </view>
             <view class="legend-item">
               <view class="dot low"></view>
-              <text>舒张压</text>
+              <text>低压</text>
             </view>
           </view>
         </view>
       </view>
-      <view class="chart-body">
-        <canvas type="2d" id="yAxisBP" class="y-axis" style="width: 40px; height: 500rpx;"></canvas>
-        <scroll-view scroll-x="true" class="chart-scroll" scroll-left="{{scrollLeft}}" bindscroll="handleBPScroll" bindscrolltoupper="onScrollToLeft" upper-threshold="100">
-          <canvas type="2d" id="trendChart" class="chart" style="width: {{canvasWidth}}px; height: 500rpx;" bindlongpress="onChartLongPress" bindtouchend="onChartTouchEnd"></canvas>
-        </scroll-view>
-        
-        <!-- Tooltip -->
-        <view class="tooltip" wx:if="{{tooltip.visible}}" style="left: {{tooltip.x}}px; top: {{tooltip.y}}px;">
-          <view class="tooltip-date">{{tooltip.date}} {{tooltip.time}}</view>
-          <view class="tooltip-row">
-            <view class="dot high"></view>
-            <text>收缩压: {{tooltip.systolic}}</text>
+
+      <!-- Pinned non-obscured detail bar -->
+      <view class="pinned-detail-bar" wx:if="{{pinnedPoint.visible}}">
+        <view class="pinned-top-row">
+          <text class="pinned-time">{{pinnedPoint.dateTime}} · {{pinnedPoint.period}}</text>
+          <text class="pinned-tip">{{pinnedPoint.isDefaultLatest ? '最新记录 · 点圆点可切换' : '已选中 · 点其他圆点切换'}}</text>
+        </view>
+        <view class="pinned-main-row">
+          <view class="pinned-bp-wrap">
+            <text class="pinned-bp">{{pinnedPoint.systolic}}/{{pinnedPoint.diastolic}}</text>
+            <text class="pinned-unit">mmHg</text>
+            <text class="pinned-hr">心率 {{pinnedPoint.heartRateText}}</text>
           </view>
-          <view class="tooltip-row">
-            <view class="dot low"></view>
-            <text>舒张压: {{tooltip.diastolic}}</text>
-          </view>
-          <view class="tooltip-row">
-            <view class="dot heart-rate"></view>
-            <text>心率: {{tooltip.heartRate}}</text>
+          <view class="pinned-badges">
+            <text class="merged-badge" wx:if="{{pinnedPoint.mergedCount > 1}}">15分均值({{pinnedPoint.mergedCount}})</text>
+            <text
+              class="pinned-level-badge"
+              style="color: {{pinnedPoint.levelColor}}; background: {{pinnedPoint.levelBg}};"
+            >{{pinnedPoint.levelText}}</text>
           </view>
         </view>
       </view>
+
+      <view class="chart-empty" wx:if="{{chartEmpty}}">
+        <text>暂无血压趋势数据，去记录一次血压即可生成曲线</text>
+      </view>
+      <view class="chart-body" wx:else>
+        <canvas type="2d" id="yAxisBP" class="y-axis" style="width: 40px; height: 500rpx;"></canvas>
+        <scroll-view
+          scroll-x="true"
+          class="chart-scroll"
+          scroll-left="{{scrollLeft}}"
+          bindscroll="handleBPScroll"
+          bindscrolltoupper="onScrollToLeft"
+          upper-threshold="100"
+        >
+          <canvas
+            type="2d"
+            id="trendChart"
+            class="chart"
+            style="width: {{canvasWidth}}px; height: 500rpx;"
+            bindtap="onChartTap"
+            bindlongpress="onChartLongPress"
+          ></canvas>
+        </scroll-view>
+      </view>
     </view>
 
+    <!-- HR Trend Chart -->
     <view class="chart-container chart-compact">
       <view class="chart-header">
         <text class="chart-label">心率趋势</text>
         <view class="legend-inline">
           <view class="legend-item">
             <view class="dot heart-rate"></view>
-            <text>心率</text>
+            <text>心率 (次/分)</text>
           </view>
         </view>
       </view>
-      <view class="chart-body">
-        <canvas type="2d" id="yAxisHR" class="y-axis" style="width: 40px; height: 400rpx;"></canvas>
-        <scroll-view scroll-x="true" class="chart-scroll" scroll-left="{{scrollLeftHR}}" bindscroll="handleHRScroll">
-          <canvas type="2d" id="heartRateChart" class="chart" style="width: {{canvasWidthHR}}px; height: 400rpx;"></canvas>
+      <view class="chart-empty" wx:if="{{hrChartEmpty}}">
+        <text>暂无心率数据</text>
+      </view>
+      <view class="chart-body" wx:else>
+        <canvas type="2d" id="yAxisHR" class="y-axis" style="width: 40px; height: 380rpx;"></canvas>
+        <scroll-view scroll-x="true" class="chart-scroll hr-scroll" scroll-left="{{scrollLeftHR}}" bindscroll="handleHRScroll">
+          <canvas type="2d" id="heartRateChart" class="chart hr-chart" style="width: {{canvasWidthHR}}px; height: 380rpx;"></canvas>
         </scroll-view>
       </view>
     </view>
@@ -135,39 +182,45 @@
           </view>
           <picker mode="date" fields="month" value="{{filterDate}}" bindchange="onDateFilterChange">
             <view class="filter-btn">
-              {{filterDate || '全部'}} <text class="arrow">▼</text>
+              {{filterDate || '按月筛选'}} <text class="arrow">▼</text>
             </view>
           </picker>
-          <view class="filter-btn all-records-btn" bindtap="goToFullHistory">全部</view>
+          <view class="clear-filter-btn" wx:if="{{filterDate}}" bindtap="clearDateFilter">全部日期 ✕</view>
+          <view class="filter-btn all-records-btn" bindtap="goToFullHistory">更多</view>
         </view>
       </view>
 
-      <view class="error-banner" wx:if="{{historyError}}" bindtap="loadHistoryRecords">{{historyError}}，点此重试</view>
+      <view class="error-banner" wx:if="{{recordsError}}" bindtap="loadRecordsOnce">{{recordsError}}</view>
 
-      <block wx:if="{{historyRecords.length === 0 && !isLoadingHistory && !historyError}}">
+      <block wx:if="{{historyRecords.length === 0 && !isLoadingRecords && !recordsError}}">
         <view class="empty-state">
           <text class="empty-icon">📋</text>
-          <text class="empty-text">暂无记录</text>
-          <text class="empty-hint">去「记录」页添加第一次血压测量</text>
+          <text class="empty-text">{{filterDate ? '该月份暂无记录' : '暂无记录'}}</text>
+          <text class="empty-hint" wx:if="{{filterDate}}" bindtap="clearDateFilter">点此切换回「全部日期」</text>
+          <text class="empty-hint" wx:elif="{{!isReadOnlyProfile}}" bindtap="goToRecord">去「今日」页添加血压测量</text>
         </view>
       </block>
 
       <!-- List View -->
-      <block wx:if="{{viewMode === 'list' && (historyRecords.length > 0 || isLoadingHistory)}}">
+      <block wx:if="{{viewMode === 'list' && (historyRecords.length > 0 || isLoadingRecords)}}">
         <view class="date-group" wx:for="{{historyRecords}}" wx:key="dateKey">
           <view class="date-header">{{item.dateLabel}}</view>
           <view class="record-list">
-            <view class="record-card" wx:for="{{item.records}}" wx:key="id" wx:for-item="record" bindtap="showDetail" data-item="{{record}}">
+            <view
+              class="record-card"
+              wx:for="{{item.records}}"
+              wx:key="id"
+              wx:for-item="record"
+              bindtap="showDetail"
+              data-item="{{record}}"
+            >
               <view class="card-main">
                 <view class="card-top">
                   <view class="time-tag-group">
                     <text class="time">{{record.timeStr}}</text>
+                    <text class="period-tag">{{record.periodLabel}}</text>
                     <text class="period-tag" wx:if="{{record.tags && record.tags.length > 0}}">{{record.tags[0]}}</text>
-                    <text class="merged-badge" wx:if="{{record._mergedCount > 1}}">平均({{record._mergedCount}})</text>
-                  </view>
-                  <view class="warning-group" wx:if="{{record.hypertensionLevel.level >= 2}}">
-                    <text class="warning-text" wx:if="{{record.hypertensionLevel.detail}}">{{record.hypertensionLevel.detail}}</text>
-                    <view class="warning-icon">⚠️</view>
+                    <text class="merged-badge" wx:if="{{record._mergedCount > 1}}">15分均值({{record._mergedCount}})</text>
                   </view>
                 </view>
 
@@ -176,11 +229,12 @@
                     <text class="bp-value">{{record.systolic}}/{{record.diastolic}}</text>
                   </view>
                   <view class="status-section">
-                    <view class="status-badge" style="background-color: {{record.hypertensionLevel.color}}20; color: {{record.hypertensionLevel.color}}">
-                      {{record.hypertensionLevel.text}}
-                    </view>
+                    <view
+                      class="status-badge"
+                      style="background-color: {{record.hypertensionLevel.bgColor}}; color: {{record.hypertensionLevel.color}}"
+                    >{{record.hypertensionLevel.text}}</view>
                     <view class="hr-item">
-                      <text class="hr-value">{{record.heartRate}}</text>
+                      <text class="hr-value">{{record.heartRateText}}</text>
                       <text class="hr-icon">❤️</text>
                     </view>
                   </view>
@@ -198,8 +252,8 @@
             </view>
           </view>
         </view>
-        
-        <view class="loading-footer" wx:if="{{isLoadingHistory}}">
+
+        <view class="loading-footer" wx:if="{{isLoadingRecords}}">
           <text>加载中...</text>
         </view>
         <view class="loading-footer" wx:if="{{!hasMoreHistory && historyRecords.length > 0}}">
@@ -208,11 +262,10 @@
       </block>
 
       <!-- Table View -->
-      <block wx:if="{{viewMode === 'table'}}">
+      <block wx:if="{{viewMode === 'table' && tableData.length > 0}}">
         <view class="table-view-container">
           <scroll-view scroll-x="true" class="table-scroll" enhanced="true" show-scrollbar="true">
             <view class="bp-table-daily">
-              <!-- Header Row 1: Group titles -->
               <view class="table-header-top">
                 <view class="header-cell cell-date">日期</view>
                 <view class="header-cell cell-item"></view>
@@ -222,48 +275,42 @@
                 <view class="header-cell cell-item">中午</view>
                 <view class="header-cell cell-item"></view>
                 <view class="header-cell cell-item"></view>
-                <view class="header-cell cell-item">晚上</view>
+                <view class="header-cell cell-item">晚/夜</view>
                 <view class="header-cell cell-item"></view>
               </view>
-              <!-- Header Row 2: Sub titles -->
               <view class="table-header-sub">
                 <view class="header-cell cell-date"></view>
-                <view class="header-cell cell-item">收缩</view>
-                <view class="header-cell cell-item">舒张</view>
+                <view class="header-cell cell-item">高压</view>
+                <view class="header-cell cell-item">低压</view>
                 <view class="header-cell cell-item">心率</view>
-                <view class="header-cell cell-item">收缩</view>
-                <view class="header-cell cell-item">舒张</view>
+                <view class="header-cell cell-item">高压</view>
+                <view class="header-cell cell-item">低压</view>
                 <view class="header-cell cell-item">心率</view>
-                <view class="header-cell cell-item">收缩</view>
-                <view class="header-cell cell-item">舒张</view>
+                <view class="header-cell cell-item">高压</view>
+                <view class="header-cell cell-item">低压</view>
                 <view class="header-cell cell-item">心率</view>
               </view>
-              <!-- Data Rows -->
               <view class="table-data-row" wx:for="{{tableData}}" wx:key="date">
                 <view class="data-cell cell-date">{{item.dateLabel}}</view>
-                <!-- Morning -->
-                <view class="data-cell cell-item {{item.morning.sys >= 140 ? 'abnormal' : ''}}">{{item.morning.sys || '-'}}</view>
-                <view class="data-cell cell-item {{item.morning.dia >= 90 ? 'abnormal' : ''}}">{{item.morning.dia || '-'}}</view>
-                <view class="data-cell cell-item">{{item.morning.hr || '-'}}</view>
-                <!-- Noon -->
-                <view class="data-cell cell-item {{item.noon.sys >= 140 ? 'abnormal' : ''}}">{{item.noon.sys || '-'}}</view>
-                <view class="data-cell cell-item {{item.noon.dia >= 90 ? 'abnormal' : ''}}">{{item.noon.dia || '-'}}</view>
-                <view class="data-cell cell-item">{{item.noon.hr || '-'}}</view>
-                <!-- Evening -->
-                <view class="data-cell cell-item {{item.evening.sys >= 140 ? 'abnormal' : ''}}">{{item.evening.sys || '-'}}</view>
-                <view class="data-cell cell-item {{item.evening.dia >= 90 ? 'abnormal' : ''}}">{{item.evening.dia || '-'}}</view>
-                <view class="data-cell cell-item">{{item.evening.hr || '-'}}</view>
+                <view class="data-cell cell-item {{item.morning.sysClass}}">{{item.morning.sys}}</view>
+                <view class="data-cell cell-item {{item.morning.diaClass}}">{{item.morning.dia}}</view>
+                <view class="data-cell cell-item">{{item.morning.hr}}</view>
+                <view class="data-cell cell-item {{item.noon.sysClass}}">{{item.noon.sys}}</view>
+                <view class="data-cell cell-item {{item.noon.diaClass}}">{{item.noon.dia}}</view>
+                <view class="data-cell cell-item">{{item.noon.hr}}</view>
+                <view class="data-cell cell-item {{item.evening.sysClass}}">{{item.evening.sys}}</view>
+                <view class="data-cell cell-item {{item.evening.diaClass}}">{{item.evening.dia}}</view>
+                <view class="data-cell cell-item">{{item.evening.hr}}</view>
               </view>
             </view>
           </scroll-view>
           <view class="table-footer">
-            <text>共 {{totalRecordCount}} 条记录，{{tableData.length}} 天</text>
+            <text>共 {{totalRecordCount}} 条记录，{{tableData.length}} 天（红：超目标 · 紫：偏低）</text>
           </view>
-        </view>
-        <view class="loading-footer" wx:if="{{isLoadingHistory}}">
-          <text>加载中...</text>
         </view>
       </block>
     </view>
   </view>
+
+  <privacy-consent-modal bind:agreed="onPrivacyAgreed" />
 </view>

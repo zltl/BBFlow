@@ -1,12 +1,15 @@
 package config
 
 import (
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strconv"
 
 	"github.com/joho/godotenv"
 )
+
+const DefaultJWTSecret = "default_secret_key_for_dev"
 
 type WxConfig struct {
 	AppID  string
@@ -39,21 +42,13 @@ type LLMConfig struct {
 	Model   string
 }
 
-type WxPayConfig struct {
-	MchID     string
-	APIKey    string
-	NotifyURL string
-}
-
 type Config struct {
 	Port                   int
 	Wx                     WxConfig
-	WxPay                  WxPayConfig
 	DB                     DBConfig
 	JWTSecret              string
 	Baidu                  BaiduConfig
 	OSS                    OSSConfig
-	AdminSecret            string
 	SubscribeMedTemplateID string
 	LLM                    LLMConfig
 	LogLevel               string
@@ -88,11 +83,6 @@ func Load() {
 			AppID:  getEnv("WC_APP_ID", ""),
 			Secret: getEnv("WC_APP_SECRET", ""),
 		},
-		WxPay: WxPayConfig{
-			MchID:     getEnv("WX_MCH_ID", ""),
-			APIKey:    getEnv("WX_MCH_API_KEY", ""),
-			NotifyURL: getEnv("WX_NOTIFY_URL", ""),
-		},
 		DB: DBConfig{
 			Host:     getEnv("PG_HOST", "localhost"),
 			Port:     getEnvInt("PG_PORT", 5432),
@@ -100,8 +90,7 @@ func Load() {
 			User:     getEnv("PG_USER", "postgres"),
 			Password: getEnv("PG_PASSWORD", ""),
 		},
-		JWTSecret:              getEnv("JWT_SECRET", "default_secret_key_for_dev"),
-		AdminSecret:            getEnv("ADMIN_SECRET", ""),
+		JWTSecret:              getEnv("JWT_SECRET", DefaultJWTSecret),
 		SubscribeMedTemplateID: getEnv("WX_SUBSCRIBE_MED_TEMPLATE_ID", ""),
 		Baidu: BaiduConfig{
 			APIKey:    getEnv("BAIDU_OCR_API_KEY", ""),
@@ -119,5 +108,9 @@ func Load() {
 			Model:   getEnv("LLM_MODEL", "gpt-4o"),
 		},
 		LogLevel: getEnv("LOG_LEVEL", "info"),
+	}
+
+	if AppConfig.JWTSecret == DefaultJWTSecret {
+		slog.Warn("JWT_SECRET is using the default dev value; configure a strong JWT_SECRET in production")
 	}
 }

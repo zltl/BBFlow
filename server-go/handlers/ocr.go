@@ -3,8 +3,10 @@ package handlers
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
+	"time"
 
 	"bbflow-server/db"
 	"bbflow-server/logging"
@@ -13,7 +15,14 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-var ocrQueue = utils.NewRateLimitedQueue(10)
+const (
+	maxOCRUploadBytes = 10 << 20 // 10MB max upload size
+	maxConcurrentOCR  = 5
+	ocrAcquireTimeout = 10 * time.Second
+)
+
+// Bounded semaphore channel throttling concurrent Baidu OCR calls cleanly without blocking indefinitely.
+var ocrSem = make(chan struct{}, maxConcurrentOCR)
 
 func OCRRecognize(c *gin.Context) {
 	log := logging.FromGin(c)
@@ -35,8 +44,16 @@ func OCRRecognize(c *gin.Context) {
 		return
 	}
 
+	// Enforce 10MB upload body limit
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxOCRUploadBytes)
+
 	file, header, err := c.Request.FormFile("image")
 	if err != nil {
+		var maxBytesErr *http.MaxBytesError
+		if errors.As(err, &maxBytesErr) {
+			c.JSON(http.StatusRequestEntityTooLarge, gin.H{"success": false, "message": "图片过大，请上传不超过10MB的照片"})
+			return
+		}
 		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "No image file provided"})
 		return
 	}
@@ -46,11 +63,20 @@ func OCRRecognize(c *gin.Context) {
 
 	imageData, err := io.ReadAll(file)
 	if err != nil {
+		var maxBytesErr *http.MaxBytesError
+		if errors.As(err, &maxBytesErr) {
+			c.JSON(http.StatusRequestEntityTooLarge, gin.H{"success": false, "message": "图片过大，请上传不超过10MB的照片"})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "Failed to read image"})
 		return
 	}
+	if len(imageData) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "Empty image file"})
+		return
+	}
 
-	// Upload to OSS
+	// Upload to OSS (all uploaded OCR photos are permanently kept per product policy)
 	ossPath, err := utils.UploadImageToOSS(imageData, header.Filename)
 	if err != nil {
 		log.Error("oss upload failed", "error", err)
@@ -59,8 +85,23 @@ func OCRRecognize(c *gin.Context) {
 	}
 	log.Info("image uploaded to oss", "path", ossPath)
 
-	// Call Baidu OCR
+	// Throttle concurrent Baidu OCR calls with bounded timeout
+	timer := time.NewTimer(ocrAcquireTimeout)
+	select {
+	case ocrSem <- struct{}{}:
+		timer.Stop()
+	case <-c.Request.Context().Done():
+		timer.Stop()
+		c.JSON(http.StatusRequestTimeout, gin.H{"success": false, "message": "请求已取消"})
+		return
+	case <-timer.C:
+		log.Warn("ocr concurrency limit timeout", "openid", openid)
+		c.JSON(http.StatusServiceUnavailable, gin.H{"success": false, "message": "当前识别人数较多，请稍后重试"})
+		return
+	}
+
 	wordsResult, err := utils.RecognizeImage(imageData)
+	<-ocrSem
 	if err != nil {
 		log.Error("baidu ocr failed", "error", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "OCR recognition failed"})
